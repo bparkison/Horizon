@@ -1,14 +1,14 @@
 {
   "name": "horizon-electron",
-  "version": "2.5.3",
+  "version": "2.5.3-custom.1",
   "author": "The F-List Team and Horizon Contributors",
   "description": "Horizon",
   "homepage": "https://horizn.moe",
   "main": "main.js",
   "license": "MPL-2.0",
   "build": {
-    "appId": "net.flist.fchat",
-    "productName": "Horizon",
+    "appId": "net.flist.fchat.custom",
+    "productName": "Horizon Custom",
     "artifactName": "F-Chat.${productName}-${version}-${os}-${arch}.${ext}",
     "directories": {
       "app": "app",
@@ -37,7 +37,7 @@
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Horizon"
+      "shortcutName": "Horizon Custom"
     },
     "mac": {
       "icon": "build/icon.icon",
@@ -90,7 +90,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "Fchat-Horizon",
+        "owner": "bparkison",
         "repo": "Horizon"
       }
     ]

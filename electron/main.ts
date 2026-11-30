@@ -285,8 +285,7 @@ fs.mkdirSync(baseDir, { recursive: true });
 let shouldImportSettings = false;
 const updateCheckInterval = 60 * 60 * 1000; // 1 hour in milliseconds
 const startupInstallTimeout = 15_000;
-const releasesUrl =
-  'https://api.github.com/repos/Fchat-Horizon/Horizon/releases';
+const releasesUrl = 'https://api.github.com/repos/bparkison/Horizon/releases';
 type ReleaseInfo = {
   html_url: string;
   tag_name: string;

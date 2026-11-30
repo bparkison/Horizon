@@ -4,15 +4,18 @@ import * as path from 'path';
 
 const portableDataDirName = 'horizon-data';
 
-// ^ Development builds share the installed app's name, and with it the same
-// data folder, whose databases the installed app keeps locked while it runs.
-// Keep dev data apart so both can run side by side. HORIZON_USER_DATA_DIR
-// picks any other folder.
+// ^ This fork shares the stock app's package name, and with it the same data
+// folder, whose databases the stock app keeps locked while it runs. Keep this
+// fork's data apart (dev and release builds each get their own) so it can run
+// beside stock Horizon. HORIZON_USER_DATA_DIR picks any other folder.
 const userDataOverride =
   process.env.HORIZON_USER_DATA_DIR ||
-  (process.env.NODE_ENV === 'development'
-    ? path.join(app.getPath('appData'), 'horizon-electron-dev')
-    : undefined);
+  path.join(
+    app.getPath('appData'),
+    process.env.NODE_ENV === 'development'
+      ? 'horizon-electron-dev'
+      : 'horizon-custom'
+  );
 
 if (userDataOverride) {
   app.setPath('userData', path.resolve(userDataOverride));
