@@ -317,8 +317,20 @@ export namespace Settings {
     };
     portraitChoices: { [characterKey: string]: Portraits.Choice | undefined };
     portraitPanel: Portraits.PanelLayout;
+    viewModes: {
+      rpFocus: boolean;
+      incognito: boolean;
+      /** What RP focus changed, so turning it off can put it back. */
+      before?: {
+        leftCollapsed: boolean;
+        headerCollapsed: boolean;
+        portraitsVisible: boolean;
+      };
+    };
     sidebarLayout: {
-      [sidebar: string]: { width?: number; collapsed?: boolean } | undefined;
+      [sidebar: string]:
+        | { width?: number; collapsed?: boolean; height?: number }
+        | undefined;
     };
   };
 

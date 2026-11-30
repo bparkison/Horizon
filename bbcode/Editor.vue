@@ -213,6 +213,8 @@
       disabled: { type: Boolean, default: false },
       placeholder: { type: String, default: '' },
       hasToolbar: { default: true },
+      // A height in px chosen by the user; the box never shrinks below it
+      minHeightOverride: { type: Number, default: 0 },
       invalid: { default: false, type: Boolean },
       characterName: { default: null },
       type: { default: 'normal' }
@@ -297,6 +299,9 @@
       }
     },
     watch: {
+      minHeightOverride(): void {
+        this.$nextTick(() => this.resize());
+      },
       value(newValue: string): void {
         this.$nextTick(() => this.resize());
         if (this.text === newValue) return;
@@ -706,7 +711,12 @@
         this.sizer.style.lineHeight = this.element.style.lineHeight;
         this.sizer.style.width = `${contentWidth}px`;
         this.sizer.value = this.element.value;
-        this.element.style.height = `${Math.max(Math.min(this.sizer.scrollHeight, this.maxHeight), this.minHeight)}px`;
+        const minHeight = this.minHeightOverride || this.minHeight;
+        const maxHeight = Math.max(this.maxHeight, minHeight);
+        this.element.style.maxHeight = this.minHeightOverride
+          ? `${maxHeight}px`
+          : '';
+        this.element.style.height = `${Math.max(Math.min(this.sizer.scrollHeight, maxHeight), minHeight)}px`;
         this.sizer.style.width = '0';
       },
 

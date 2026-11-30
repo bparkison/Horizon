@@ -20,6 +20,7 @@ import { NoteCheckerCount } from '../../site/note-checker';
  * 'open-settings-menu': { mode: 'global' | 'character' }
  * 'note-counts-update': {},
  * 'character-memo': { character: string, memo: CharacterMemo }
+ * 'rp-focus': { on: boolean }
  */
 
 export interface EventBusEvent {

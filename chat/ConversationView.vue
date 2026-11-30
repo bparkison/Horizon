@@ -56,56 +56,77 @@
             :match="true"
             :isMarkerShown="shouldShowMarker"
           ></user>
-          <a href="#" @click.prevent="showLogs()" class="btn btn-link">
-            <span class="fa fa-file-alt"></span>
-            <span class="btn-text">{{ l('logs.title') }}</span>
-          </a>
-          <a href="#" @click.prevent="showSettings()" class="btn btn-link">
-            <span class="fa fa-cog"></span>
-            <span class="btn-text">{{ l('conversationSettings.title') }}</span>
-          </a>
-          <a
-            href="#"
-            @click.prevent="reportDialog.report()"
-            class="btn btn-link"
-          >
-            <span class="fa fa-exclamation-triangle"></span
-            ><span class="btn-text">{{ l('chat.report') }}</span></a
-          >
-
-          <a href="#" @click.prevent="showAds()" class="btn btn-link">
-            <span class="fa fa-ad"></span
-            ><span class="btn-text">{{ l('conversation.ads') }}</span>
-          </a>
-
-          <a href="#" @click.prevent="showChannels()" class="btn btn-link">
-            <span class="fa fa-tv"></span
-            ><span class="btn-text">{{ l('conversation.channels') }}</span>
-          </a>
-
-          <a href="#" @click.prevent="showMemo()" class="btn btn-link">
-            <span class="fas fa-edit"></span
-            ><span class="btn-text">{{ l('conversation.memo') }}</span>
-          </a>
-
-          <a
-            href="#"
-            @click.prevent="togglePortraits()"
-            class="btn btn-link"
-            :class="{ active: portraitPanelVisible }"
-          >
-            <span class="fas fa-image-portrait"></span
-            ><span class="btn-text">{{ l('portraits.panel.toggle') }}</span>
-          </a>
-
-          <a
-            href="#"
-            @click.prevent="toggleHeader()"
-            class="btn btn-link"
-            :title="l('conversation.header.collapse')"
-          >
-            <span class="fas fa-chevron-up"></span>
-          </a>
+          <span class="header-actions">
+            <a
+              href="#"
+              @click.prevent="showLogs()"
+              class="btn btn-link"
+              :title="l('logs.title')"
+            >
+              <span class="fa fa-file-alt"></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="showSettings()"
+              class="btn btn-link"
+              :title="l('conversationSettings.title')"
+            >
+              <span class="fa fa-cog"></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="showMemo()"
+              class="btn btn-link"
+              :title="l('conversation.memo')"
+            >
+              <span class="fas fa-edit"></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="togglePortraits()"
+              class="btn btn-link"
+              :class="{ active: portraitPanelVisible }"
+              :title="l('portraits.panel.toggle')"
+            >
+              <span class="fas fa-image-portrait"></span>
+            </a>
+            <dropdown
+              :keep-open="false"
+              wrap-class="btn-group header-more"
+              link-class="btn btn-link"
+              icon-class="fas fa-ellipsis"
+              :title="''"
+            >
+              <button class="dropdown-item" type="button" @click="showAds()">
+                <span class="fa fa-fw fa-ad"></span>
+                {{ l('conversation.ads') }}
+              </button>
+              <button
+                class="dropdown-item"
+                type="button"
+                @click="showChannels()"
+              >
+                <span class="fa fa-fw fa-tv"></span>
+                {{ l('conversation.channels') }}
+              </button>
+              <button
+                class="dropdown-item"
+                type="button"
+                @click="reportDialog.report()"
+              >
+                <span class="fa fa-fw fa-exclamation-triangle"></span>
+                {{ l('chat.report') }}
+              </button>
+            </dropdown>
+            <a
+              href="#"
+              @click.prevent="toggleHeader()"
+              class="btn btn-link"
+              :title="l('conversation.header.collapse')"
+            >
+              <span class="fas fa-chevron-up"></span>
+            </a>
+          </span>
         </div>
         <div
           style="
@@ -149,28 +170,42 @@
                 'fa-chevron-up': descriptionExpanded
               }"
             ></span>
-            <span class="btn-text">{{ l('channel.description') }}</span>
+            <span class="btn-text keep-text">{{
+              l('channel.description')
+            }}</span>
           </a>
           <a
             href="#"
             @click.prevent="showManage()"
+            :title="l('manageChannel.open')"
             v-show="isChannelMod"
             class="btn btn-link"
           >
             <span class="fa fa-edit"></span>
             <span class="btn-text">{{ l('manageChannel.open') }}</span>
           </a>
-          <a href="#" @click.prevent="showLogs()" class="btn btn-link">
+          <a
+            href="#"
+            @click.prevent="showLogs()"
+            :title="l('logs.title')"
+            class="btn btn-link"
+          >
             <span class="fa fa-file-alt"></span>
             <span class="btn-text">{{ l('logs.title') }}</span>
           </a>
-          <a href="#" @click.prevent="showSettings()" class="btn btn-link">
+          <a
+            href="#"
+            @click.prevent="showSettings()"
+            :title="l('conversationSettings.title')"
+            class="btn btn-link"
+          >
             <span class="fa fa-cog"></span>
             <span class="btn-text">{{ l('conversationSettings.title') }}</span>
           </a>
           <a
             href="#"
             @click.prevent="reportDialog.report()"
+            :title="l('chat.report')"
             class="btn btn-link"
           >
             <span class="fa fa-exclamation-triangle"></span
@@ -294,7 +329,12 @@
         {{ l('chat.consoleTab') }}
       </h5>
 
-      <a href="#" @click.prevent="showLogs()" class="btn btn-link">
+      <a
+        href="#"
+        @click.prevent="showLogs()"
+        :title="l('logs.title')"
+        class="btn btn-link"
+      >
         <span class="fa fa-file-alt"></span>
         <span class="btn-text">{{ l('logs.title') }}</span>
       </a>
@@ -398,7 +438,14 @@
         </span>
       </template>
     </div>
+    <div
+      class="composer-resize-handle"
+      :title="l('conversation.composer.resize')"
+      @mousedown.prevent="startComposerResize"
+      @dblclick="resetComposerHeight"
+    ></div>
     <bbcode-editor
+      :minHeightOverride="composerHeight"
       v-model="conversation.enteredText"
       @keydown="onKeyDown"
       :extras="extraButtons"
@@ -578,6 +625,7 @@
   import { isCommand } from './slash_commands';
   import UserView from './UserView.vue';
   import { portraitState, updatePanelLayout } from './portraits';
+  import { sidebarLayouts, updateSidebarLayout } from './sidebar-layout';
   import CharacterChannelList from './character/CharacterChannelList.vue';
   import * as _ from 'lodash';
   import Dropdown from '../components/Dropdown.vue';
@@ -652,6 +700,9 @@
     computed: {
       portraitPanelVisible(): boolean {
         return portraitState.layout.visible;
+      },
+      composerHeight(): number {
+        return sidebarLayouts.layouts.composer?.height || 0;
       },
       headerCollapsed(): boolean {
         return !!portraitState.layout.headerCollapsed;
@@ -1090,6 +1141,40 @@
         void updatePanelLayout({ visible: !portraitState.layout.visible });
       },
 
+      startComposerResize(e: MouseEvent): void {
+        const editor = this.$refs['textBox'] as Vue | undefined;
+        const input = editor?.$refs['input'] as HTMLElement | undefined;
+        const startHeight = input ? input.offsetHeight : this.composerHeight;
+        const startY = e.clientY;
+        let height = startHeight;
+        const onMove = (ev: MouseEvent) => {
+          height = Math.round(
+            Math.min(
+              window.innerHeight * 0.6,
+              Math.max(40, startHeight - (ev.clientY - startY))
+            )
+          );
+          sidebarLayouts.layouts = {
+            ...sidebarLayouts.layouts,
+            composer: { ...sidebarLayouts.layouts.composer, height }
+          };
+        };
+        const onUp = () => {
+          document.removeEventListener('mousemove', onMove);
+          document.removeEventListener('mouseup', onUp);
+          document.body.style.cursor = '';
+          void updateSidebarLayout('composer', { height });
+          this.keepScroll();
+        };
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+        document.body.style.cursor = 'ns-resize';
+      },
+
+      resetComposerHeight(): void {
+        void updateSidebarLayout('composer', { height: 0 });
+      },
+
       toggleHeader(): void {
         void updatePanelLayout({
           headerCollapsed: !portraitState.layout.headerCollapsed
@@ -1246,6 +1331,22 @@
   @import '~bootstrap/scss/mixins/breakpoints';
 
   #conversation {
+    // Header buttons are icons with tooltips; the labels took too much room
+    .header .btn-text:not(.keep-text) {
+      display: none;
+    }
+    .composer-resize-handle {
+      height: 6px;
+      margin-top: 2px;
+      cursor: ns-resize;
+      border-radius: 3px;
+      &:hover {
+        background: rgba(127, 127, 127, 0.4);
+      }
+    }
+    .header-more .dropdown-menu {
+      min-width: 12rem;
+    }
     .header-collapsed {
       display: flex;
       align-items: center;

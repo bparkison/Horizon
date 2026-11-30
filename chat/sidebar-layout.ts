@@ -32,7 +32,7 @@ export function loadSidebarLayouts(): Promise<void> {
 
 export async function updateSidebarLayout(
   key: string,
-  patch: { width?: number; collapsed?: boolean }
+  patch: { width?: number; collapsed?: boolean; height?: number }
 ): Promise<void> {
   sidebarLayouts.layouts = {
     ...sidebarLayouts.layouts,

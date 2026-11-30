@@ -16,11 +16,18 @@
     >
       <template v-slot:collapsed>
         <span
-          v-if="collapsedPmUnread > 0"
-          class="badge rounded-pill text-bg-danger sidebar-collapsed-badge"
-          :title="l('chat.collapsed.pmUnread', { count: collapsedPmUnread })"
-          >{{ collapsedPmUnread }}</span
+          v-for="pm in collapsedUnreadPms"
+          :key="pm.key"
+          class="sidebar-collapsed-pm"
+          role="button"
+          :title="pm.character.name + ' (' + pm.unreadCount + ')'"
+          @click.stop="pm.show()"
         >
+          <img :src="characterImage(pm.character.name, true)" alt="" />
+          <span class="badge rounded-pill text-bg-danger">{{
+            pm.unreadCount
+          }}</span>
+        </span>
         <span
           v-if="collapsedMentions > 0"
           class="badge rounded-pill text-bg-danger sidebar-collapsed-badge"
@@ -66,6 +73,26 @@
         </div>
         <div>
           <div class="userInfo-buttons-container">
+            <button
+              role="button"
+              class="userInfo-button-item btn btn-outline-secondary"
+              :class="{ active: viewModes.rpFocus }"
+              :title="l('viewModes.rpFocus') + ' (' + shortcutLabel('F') + ')'"
+              @click.prevent="toggleRpFocus()"
+            >
+              <i class="fa-solid fa-book-open fa-fw"></i>
+            </button>
+            <button
+              role="button"
+              class="userInfo-button-item btn btn-outline-secondary"
+              :class="{ active: viewModes.incognito }"
+              :title="
+                l('viewModes.incognito') + ' (' + shortcutLabel('X') + ')'
+              "
+              @click.prevent="toggleIncognito()"
+            >
+              <i class="fa-solid fa-eye-slash fa-fw"></i>
+            </button>
             <button
               href="#"
               role="button"
@@ -478,6 +505,14 @@
   import { getStatusIcon } from './UserView.vue';
   import UserList from './UserList.vue';
   import PortraitPanel from './PortraitPanel.vue';
+  import { portraitState, updatePanelLayout } from './portraits';
+  import { sidebarLayouts, updateSidebarLayout } from './sidebar-layout';
+  import {
+    loadViewModes,
+    setIncognito,
+    setRpFocus,
+    viewModes
+  } from './view-modes';
   import UserMenu from './UserMenu.vue';
   import ImagePreview from './preview/ImagePreview.vue';
   import PrivateConversation = Conversation.PrivateConversation;
@@ -538,6 +573,7 @@
         l: l,
         sidebarExpanded: false,
         characterImage: characterImage,
+        viewModes: viewModes,
         conversations: core.conversations,
         getStatusIcon: getStatusIcon,
         coreState: core.state,
@@ -562,15 +598,14 @@
       };
     },
     computed: {
-      collapsedPmUnread(): number {
+      collapsedUnreadPms(): ReadonlyArray<PrivateConversation> {
         if (
           core.state.generalSettings
             ?.horizonShowWindowAndChatNotificationBadge === false
         )
-          return 0;
-        return core.conversations.privateConversations.reduce(
-          (sum, c) => sum + c.unreadCount,
-          0
+          return [];
+        return core.conversations.privateConversations.filter(
+          c => c.unreadCount > 0
         );
       },
       collapsedMentions(): number {
@@ -610,6 +645,7 @@
       }
     },
     mounted(): void {
+      void loadViewModes();
       this.keydownListener = (e: KeyboardEvent) => this.onKeyDown(e);
       window.addEventListener('keydown', this.keydownListener);
       this.setFontSize(core.state.settings.fontSize);
@@ -808,7 +844,52 @@
         return false;
       },
 
+      shortcutLabel(key: string): string {
+        return (this.isMac ? '⌘⇧' : 'Ctrl+Shift+') + key;
+      },
+
+      toggleRpFocus(): void {
+        void setRpFocus(!viewModes.rpFocus);
+      },
+
+      toggleIncognito(): void {
+        void setIncognito(!viewModes.incognito);
+      },
+
+      // Layout shortcuts, Cmd/Ctrl+Shift plus: F RP focus, X incognito,
+      // L left sidebar, K portraits, H top bar. (R, I, P, C, T are taken.)
+      handleLayoutShortcut(e: KeyboardEvent): boolean {
+        if (!this.isControlOrCommand(e) || !e.shiftKey || e.altKey)
+          return false;
+        switch (getKey(e)) {
+          case Keys.KeyF:
+            this.toggleRpFocus();
+            break;
+          case Keys.KeyX:
+            this.toggleIncognito();
+            break;
+          case Keys.KeyL:
+            void updateSidebarLayout('left', {
+              collapsed: !sidebarLayouts.layouts.left?.collapsed
+            });
+            break;
+          case Keys.KeyK:
+            void updatePanelLayout({ visible: !portraitState.layout.visible });
+            break;
+          case Keys.KeyH:
+            void updatePanelLayout({
+              headerCollapsed: !portraitState.layout.headerCollapsed
+            });
+            break;
+          default:
+            return false;
+        }
+        e.preventDefault();
+        return true;
+      },
+
       onKeyDown(e: KeyboardEvent): void {
+        if (this.handleLayoutShortcut(e)) return;
         const selected = this.conversations.selectedConversation;
         const pms = this.conversations.privateConversations;
         const channels = this.orderedChannelConversations;
