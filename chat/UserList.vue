@@ -6,6 +6,7 @@
     :right="true"
     :open="expanded"
     storage-key="right"
+    :hide-in-rp-focus="true"
   >
     <tabs
       style="flex-shrink: 0"

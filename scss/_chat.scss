@@ -185,6 +185,18 @@ $bookmark-color: #66cc33 !default;
   }
 }
 
+// Incognito view mode (chat/view-modes.ts): hide every picture, keep the text
+body.horizon-incognito {
+  img,
+  video,
+  webview {
+    visibility: hidden !important;
+  }
+  .portrait-panel {
+    display: none !important;
+  }
+}
+
 // Docked sidebars can fold down to a thin strip (Sidebar.vue `collapsible`)
 .sidebar-collapsed-strip,
 .sidebar-collapse-button {
@@ -206,11 +218,36 @@ $bookmark-color: #66cc33 !default;
     width: 24px;
     padding: 8px 0 0 0;
     border-radius: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   .sidebar-collapsed-badge {
     font-size: 0.65rem;
     padding: 0.25em 0.4em;
+  }
+
+  .sidebar-collapsed-pm {
+    position: relative;
+    display: block;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+
+    img {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      object-fit: cover;
+    }
+
+    .badge {
+      position: absolute;
+      right: -2px;
+      bottom: -4px;
+      font-size: 0.55rem;
+      padding: 0.15em 0.35em;
+    }
   }
 
   .sidebar-collapse-button {
@@ -270,9 +307,17 @@ $bookmark-color: #66cc33 !default;
     --bs-btn-border-width: 0px;
     color: var(--bs-link-color);
     flex: 1 1 0;
-    padding: 5px 0px;
-    min-width: 40px;
-    font-size: 1.25rem;
+    padding: 4px 0px;
+    min-width: 30px;
+    font-size: 1.05rem;
+    opacity: 0.8;
+    &:hover,
+    &.active {
+      opacity: 1;
+    }
+    &.userInfo-logout:hover {
+      color: var(--bs-danger);
+    }
     --bs-btn-hover-bg: var(--bs-secondary-bg);
     &.btn-outline-success {
       color: var(--bs-success);
@@ -576,6 +621,13 @@ $bookmark-color: #66cc33 !default;
     .message-avatar-spacer {
       width: 40px;
       min-width: 40px;
+    }
+    // PMs with the portrait panel on: no avatar column, text runs full width
+    &.message-no-avatar {
+      .message-avatar,
+      .message-avatar-spacer {
+        display: none;
+      }
     }
     .message-avatar {
       height: 40px;

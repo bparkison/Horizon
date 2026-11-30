@@ -56,6 +56,7 @@
 
 <script lang="ts">
   import Vue from 'vue';
+  import { EventBus } from './preview/event-bus';
   import {
     loadSidebarLayouts,
     SIDEBAR_DEFAULT_WIDTH,
@@ -73,7 +74,9 @@
       // Saves this sidebar's width (and collapsed state) under this name
       storageKey: { type: String, default: '' },
       // Adds a button that folds the docked sidebar down to a thin strip
-      collapsible: { type: Boolean, default: false }
+      collapsible: { type: Boolean, default: false },
+      // Closes while RP focus mode is on, and reopens after if it was open
+      hideInRpFocus: { type: Boolean, default: false }
     },
     data() {
       return {
@@ -83,7 +86,8 @@
         isResizing: false,
         startX: 0,
         startWidth: 0,
-        layouts: sidebarLayouts
+        layouts: sidebarLayouts,
+        openBeforeFocus: false
       };
     },
     computed: {
@@ -110,7 +114,11 @@
         });
       }
     },
+    created(): void {
+      EventBus.$on('rp-focus', this.onRpFocus);
+    },
     beforeDestroy(): void {
+      EventBus.$off('rp-focus', this.onRpFocus);
       this.stopResize();
     },
     methods: {
@@ -157,6 +165,15 @@
           void updateSidebarLayout(this.storageKey, {
             width: SIDEBAR_DEFAULT_WIDTH
           });
+      },
+      onRpFocus({ on }: { on: boolean }): void {
+        if (!this.hideInRpFocus) return;
+        if (on) {
+          this.openBeforeFocus = this.expanded;
+          this.expanded = false;
+        } else if (this.openBeforeFocus) {
+          this.expanded = true;
+        }
       },
       setCollapsed(collapsed: boolean): void {
         if (this.storageKey)
