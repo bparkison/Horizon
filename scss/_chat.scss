@@ -614,6 +614,13 @@ body.horizon-incognito {
       width: 40px;
       min-width: 40px;
     }
+    // PMs with the portrait panel on: no avatar column, text runs full width
+    &.message-no-avatar {
+      .message-avatar,
+      .message-avatar-spacer {
+        display: none;
+      }
+    }
     .message-avatar {
       height: 40px;
       object-fit: contain;

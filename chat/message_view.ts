@@ -77,14 +77,14 @@ export default Vue.extend({
     const isModern = layoutMode === 'modern';
     // PMs show both characters in the portrait panel, so skip the small
     // avatar beside each message while that panel is on
+    const portraitsInPanel =
+      this.channel === undefined &&
+      portraitState.layout.visible &&
+      Conversation.isPrivate(core.conversations.selectedConversation);
     const portraitsInMessage =
       !!core.connection.character &&
       core.state.settings.risingShowPortraitInMessage &&
-      !(
-        this.channel === undefined &&
-        portraitState.layout.visible &&
-        Conversation.isPrivate(core.conversations.selectedConversation)
-      );
+      !portraitsInPanel;
     let modernInner: VNode | null = null; // track modern inner wrapper
 
     // Classic layout: existing inline format.
@@ -128,7 +128,9 @@ export default Vue.extend({
         : '') +
       (this.classes !== undefined ? ` ${this.classes}` : '') +
       ` ${this.scoreClasses}` +
-      ` ${this.filterClasses}`;
+      ` ${this.filterClasses}` +
+      // ^ Lets the text take the avatar column's room (see _chat.scss)
+      (portraitsInPanel ? ' message-no-avatar' : '');
     if (
       message.type !== Conversation.Message.Type.Event &&
       message.type !== Conversation.Message.Type.Bcast
