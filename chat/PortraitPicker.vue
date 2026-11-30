@@ -8,16 +8,29 @@
     iconClass="fas fa-image"
   >
     <div class="portrait-picker">
-      <div class="portrait-picker-preview">
-        <img
-          v-if="previewUrl"
-          :src="previewUrl"
-          :style="{ objectPosition: '50% ' + focusY + '%' }"
-          @error="previewFailed = true"
-          @load="previewFailed = false"
-        />
-        <div v-if="previewFailed" class="portrait-picker-error text-danger">
-          {{ l('portraits.picker.loadFailed') }}
+      <div class="portrait-picker-left">
+        <div
+          class="portrait-picker-preview"
+          ref="preview"
+          :class="{ panning: pan !== undefined }"
+          @mousedown.prevent="startPan"
+          @wheel.prevent="onWheel"
+          @dblclick="resetCrop"
+        >
+          <img
+            v-if="previewUrl"
+            :src="previewUrl"
+            :style="previewStyle"
+            draggable="false"
+            @error="previewFailed = true"
+            @load="previewFailed = false"
+          />
+          <div v-if="previewFailed" class="portrait-picker-error text-danger">
+            {{ l('portraits.picker.loadFailed') }}
+          </div>
+        </div>
+        <div class="portrait-picker-hint text-muted">
+          {{ l('portraits.picker.cropHint') }}
         </div>
       </div>
 
@@ -72,17 +85,27 @@
         </div>
 
         <div class="mt-3">
-          <label class="form-label" for="portrait-focus">{{
-            l('portraits.picker.focus')
+          <label class="form-label" for="portrait-zoom">{{
+            l('portraits.picker.zoom')
           }}</label>
-          <input
-            id="portrait-focus"
-            type="range"
-            class="form-range"
-            min="0"
-            max="100"
-            v-model.number="focusY"
-          />
+          <div class="d-flex align-items-center gap-2">
+            <input
+              id="portrait-zoom"
+              type="range"
+              class="form-range"
+              min="1"
+              :max="maxZoom"
+              step="0.05"
+              v-model.number="zoom"
+            />
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary text-nowrap"
+              @click="resetCrop"
+            >
+              {{ l('portraits.picker.resetCrop') }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -103,6 +126,8 @@
     galleryThumbUrl,
     getPortraitChoice,
     horizonPortraitUrl,
+    PORTRAIT_MAX_ZOOM,
+    portraitImageStyle,
     setPortraitChoice
   } from './portraits';
 
@@ -116,7 +141,13 @@
         url: '',
         imageId: undefined as number | undefined,
         extension: undefined as string | undefined,
+        focusX: 50,
         focusY: 50,
+        zoom: 1,
+        maxZoom: PORTRAIT_MAX_ZOOM,
+        pan: undefined as
+          | undefined
+          | { x: number; y: number; focusX: number; focusY: number },
         gallery: [] as CharacterImage[],
         galleryLoadedFor: '',
         galleryLoading: false,
@@ -125,6 +156,13 @@
       };
     },
     computed: {
+      previewStyle(): Record<string, string> {
+        return portraitImageStyle({
+          focusX: this.focusX,
+          focusY: this.focusY,
+          zoom: this.zoom
+        });
+      },
       horizonUrl(): string | undefined {
         return this.characterName
           ? horizonPortraitUrl(this.characterName)
@@ -185,6 +223,9 @@
         this.previewFailed = false;
       }
     },
+    beforeDestroy(): void {
+      this.endPan();
+    },
     methods: {
       open(name: string): void {
         this.characterName = name;
@@ -196,7 +237,9 @@
         this.url = choice.url || '';
         this.imageId = choice.imageId;
         this.extension = choice.extension;
+        this.focusX = choice.focusX === undefined ? 50 : choice.focusX;
         this.focusY = choice.focusY === undefined ? 50 : choice.focusY;
+        this.zoom = choice.zoom === undefined ? 1 : choice.zoom;
         this.previewFailed = false;
         if (this.galleryLoadedFor !== this.characterName) {
           this.gallery = [];
@@ -225,8 +268,49 @@
         return galleryThumbUrl(image);
       },
       selectImage(image: CharacterImage): void {
+        if (image.id !== this.imageId) this.resetCrop();
         this.imageId = image.id;
         this.extension = image.extension;
+      },
+      resetCrop(): void {
+        this.focusX = 50;
+        this.focusY = 50;
+        this.zoom = 1;
+      },
+      startPan(e: MouseEvent): void {
+        if (e.button !== 0) return;
+        this.pan = {
+          x: e.clientX,
+          y: e.clientY,
+          focusX: this.focusX,
+          focusY: this.focusY
+        };
+        document.addEventListener('mousemove', this.onPan);
+        document.addEventListener('mouseup', this.endPan);
+      },
+      onPan(e: MouseEvent): void {
+        if (!this.pan) return;
+        const rect = (
+          this.$refs.preview as HTMLElement
+        ).getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        // Dragging the picture right shows more of its left side
+        const clamp = (v: number) => Math.min(100, Math.max(0, v));
+        this.focusX = clamp(
+          this.pan.focusX - ((e.clientX - this.pan.x) / rect.width) * 100
+        );
+        this.focusY = clamp(
+          this.pan.focusY - ((e.clientY - this.pan.y) / rect.height) * 100
+        );
+      },
+      endPan(): void {
+        this.pan = undefined;
+        document.removeEventListener('mousemove', this.onPan);
+        document.removeEventListener('mouseup', this.endPan);
+      },
+      onWheel(e: WheelEvent): void {
+        const next = this.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08);
+        this.zoom = Math.min(PORTRAIT_MAX_ZOOM, Math.max(1, next));
       },
       save(): void {
         const choice: Portraits.Choice = { source: this.source };
@@ -235,7 +319,9 @@
           choice.imageId = this.imageId;
           choice.extension = this.extension;
         }
-        if (this.focusY !== 50) choice.focusY = this.focusY;
+        if (this.focusX !== 50) choice.focusX = Math.round(this.focusX);
+        if (this.focusY !== 50) choice.focusY = Math.round(this.focusY);
+        if (this.zoom !== 1) choice.zoom = Math.round(this.zoom * 100) / 100;
         void setPortraitChoice(this.characterName, choice);
       }
     }
@@ -249,10 +335,25 @@
     align-items: stretch;
   }
 
+  .portrait-picker-left {
+    flex: 0 0 240px;
+  }
+
+  .portrait-picker-hint {
+    font-size: 0.8em;
+    margin-top: 6px;
+  }
+
   .portrait-picker-preview {
     position: relative;
-    flex: 0 0 220px;
+    width: 240px;
     height: 320px;
+    cursor: grab;
+    user-select: none;
+
+    &.panning {
+      cursor: grabbing;
+    }
     border-radius: 8px;
     overflow: hidden;
     background: rgba(127, 127, 127, 0.15);

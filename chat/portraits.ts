@@ -64,7 +64,12 @@ export async function setPortraitChoice(
   choice: Portraits.Choice
 ): Promise<void> {
   const next = { ...portraitState.choices };
-  if (choice.source === 'auto' && choice.focusY === undefined)
+  if (
+    choice.source === 'auto' &&
+    choice.focusX === undefined &&
+    choice.focusY === undefined &&
+    choice.zoom === undefined
+  )
     delete next[key(name)];
   else next[key(name)] = choice;
   portraitState.choices = next;
@@ -84,6 +89,24 @@ export async function updatePanelLayout(
     portraitState.layout,
     GLOBAL_SETTINGS_CHARACTER
   );
+}
+
+export const PORTRAIT_MAX_ZOOM = 4;
+
+/** How a portrait image is framed: focus point plus zoom around it. */
+export function portraitImageStyle(crop: {
+  focusX?: number;
+  focusY?: number;
+  zoom?: number;
+}): Record<string, string> {
+  const x = crop.focusX === undefined ? 50 : crop.focusX;
+  const y = crop.focusY === undefined ? 50 : crop.focusY;
+  const zoom = crop.zoom === undefined ? 1 : crop.zoom;
+  return {
+    objectPosition: `${x}% ${y}%`,
+    transformOrigin: `${x}% ${y}%`,
+    transform: zoom === 1 ? '' : `scale(${zoom})`
+  };
 }
 
 export function galleryImageUrl(id: number, extension: string): string {

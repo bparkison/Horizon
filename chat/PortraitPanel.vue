@@ -36,7 +36,7 @@
         >
           <img
             :src="imageFor(slot.name)"
-            :style="{ objectPosition: '50% ' + focusFor(slot.name) + '%' }"
+            :style="imageStyle(slot.name)"
             :alt="slot.name"
             @error="onImageError(slot.name, $event)"
           />
@@ -78,6 +78,7 @@
     loadPortraitSettings,
     PANEL_MAX_WIDTH,
     PANEL_MIN_WIDTH,
+    portraitImageStyle,
     portraitState,
     resolvePortraitUrl,
     updatePanelLayout
@@ -149,9 +150,8 @@
         const url = resolvePortraitUrl(name);
         return this.failed[url] ? Utils.avatarURL(name) : url;
       },
-      focusFor(name: string): number {
-        const focus = getPortraitChoice(name).focusY;
-        return focus === undefined ? 50 : focus;
+      imageStyle(name: string): Record<string, string> {
+        return portraitImageStyle(getPortraitChoice(name));
       },
       onImageError(name: string, e: Event): void {
         const src = (e.target as HTMLImageElement).getAttribute('src') || '';
