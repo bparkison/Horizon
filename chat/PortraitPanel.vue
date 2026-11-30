@@ -41,6 +41,11 @@
             :title="slot.name"
             @error="onImageError(slot.name, $event)"
           />
+          <typing-bubble
+            v-if="i === 0"
+            class="portrait-typing"
+            :status="partnerTyping"
+          ></typing-bubble>
           <button
             class="btn btn-sm btn-dark portrait-change"
             :title="l('portraits.panel.change') + ' (' + slot.name + ')'"
@@ -69,6 +74,7 @@
   import { Character, Conversation, Portraits } from './interfaces';
   import l from './localize';
   import PortraitPicker from './PortraitPicker.vue';
+  import TypingBubble from './TypingBubble.vue';
   import {
     defaultPanelLayout,
     ensureProfileOverrides,
@@ -83,7 +89,10 @@
   } from './portraits';
 
   export default Vue.extend({
-    components: { 'portrait-picker': PortraitPicker },
+    components: {
+      'portrait-picker': PortraitPicker,
+      'typing-bubble': TypingBubble
+    },
     props: {
       side: { type: String as () => 'left' | 'right', required: true }
     },
@@ -109,6 +118,10 @@
       partner(): Character | undefined {
         const c = this.conversations.selectedConversation;
         return Conversation.isPrivate(c) ? c.character : undefined;
+      },
+      partnerTyping(): string {
+        const c = this.conversations.selectedConversation;
+        return Conversation.isPrivate(c) ? c.typingStatus : 'clear';
       },
       shown(): boolean {
         return (
@@ -329,6 +342,19 @@
 
   .portrait-slot:hover .portrait-change {
     opacity: 0.85;
+  }
+
+  // Partner's typing bubble sits in the corner; the change button takes
+  // that spot on hover
+  .portrait-typing {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    transition: opacity 0.15s;
+  }
+
+  .portrait-slot:hover .portrait-typing {
+    opacity: 0;
   }
 
   .portrait-split-handle {
