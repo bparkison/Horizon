@@ -10,6 +10,7 @@ import { BBCodeView } from '../bbcode/view';
 import { formatTime } from './common';
 import core from './core';
 import { Conversation } from './interfaces';
+import { portraitState } from './portraits';
 import UserView from './UserView.vue';
 import IconView from '../bbcode/IconView.vue';
 import { Scoring } from '../learn/matcher-types';
@@ -74,6 +75,16 @@ export default Vue.extend({
       ? core.state.settings.chatLayoutMode || 'classic'
       : 'classic';
     const isModern = layoutMode === 'modern';
+    // PMs show both characters in the portrait panel, so skip the small
+    // avatar beside each message while that panel is on
+    const portraitsInMessage =
+      !!core.connection.character &&
+      core.state.settings.risingShowPortraitInMessage &&
+      !(
+        this.channel === undefined &&
+        portraitState.layout.visible &&
+        Conversation.isPrivate(core.conversations.selectedConversation)
+      );
     let modernInner: VNode | null = null; // track modern inner wrapper
 
     // Classic layout: existing inline format.
@@ -151,9 +162,7 @@ export default Vue.extend({
           );
 
           // Create IconView (or spacer) in children (this makes it visible as children elements are displayed when they are put in)
-          const showAvatar = core.connection.character
-            ? core.state.settings.risingShowPortraitInMessage
-            : false;
+          const showAvatar = portraitsInMessage;
           const avatarNode = showAvatar
             ? createElement(IconView, {
                 props: {
@@ -212,9 +221,7 @@ export default Vue.extend({
             : '',
           createElement(UserView, {
             props: {
-              avatar: core.connection.character
-                ? core.state.settings.risingShowPortraitInMessage
-                : false,
+              avatar: portraitsInMessage,
               useOriginalAvatar: core.connection.character
                 ? !core.state.settings.horizonMessagePortraitHighQuality
                 : true,
