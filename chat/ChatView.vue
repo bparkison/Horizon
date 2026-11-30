@@ -23,10 +23,10 @@
         >
         <span
           v-if="collapsedMentions > 0"
-          class="badge rounded-pill text-bg-warning sidebar-collapsed-badge"
+          class="badge rounded-pill text-bg-danger sidebar-collapsed-badge"
           :title="l('chat.collapsed.mentions', { count: collapsedMentions })"
-          ><span class="fas fa-at"></span
-        ></span>
+          >@{{ collapsedMentions }}</span
+        >
       </template>
       <div id="sidebarUserInfo">
         <div
