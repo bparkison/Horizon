@@ -7,7 +7,27 @@
     @touchstart.passive="userMenuHandle"
     @touchend="userMenuHandle"
   >
-    <sidebar id="sidebar" :label="l('chat.menu')" icon="fa-bars">
+    <sidebar
+      id="sidebar"
+      :label="l('chat.menu')"
+      icon="fa-bars"
+      storage-key="left"
+      :collapsible="true"
+    >
+      <template v-slot:collapsed>
+        <span
+          v-if="collapsedPmUnread > 0"
+          class="badge rounded-pill text-bg-danger sidebar-collapsed-badge"
+          :title="l('chat.collapsed.pmUnread', { count: collapsedPmUnread })"
+          >{{ collapsedPmUnread }}</span
+        >
+        <span
+          v-if="collapsedMentions > 0"
+          class="badge rounded-pill text-bg-danger sidebar-collapsed-badge"
+          :title="l('chat.collapsed.mentions', { count: collapsedMentions })"
+          >@{{ collapsedMentions }}</span
+        >
+      </template>
       <div id="sidebarUserInfo">
         <div
           style="min-height: 65px; overflow: auto"
@@ -542,6 +562,22 @@
       };
     },
     computed: {
+      collapsedPmUnread(): number {
+        if (
+          core.state.generalSettings
+            ?.horizonShowWindowAndChatNotificationBadge === false
+        )
+          return 0;
+        return core.conversations.privateConversations.reduce(
+          (sum, c) => sum + c.unreadCount,
+          0
+        );
+      },
+      collapsedMentions(): number {
+        return core.conversations.channelConversations.filter(
+          c => c.unread === Conversation.UnreadState.Mention
+        ).length;
+      },
       sortedChannelGroups(): any[] {
         return [...core.conversations.channelGroups].sort(
           (a, b) => a.order - b.order

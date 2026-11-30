@@ -177,6 +177,8 @@
   "chat.channelJoin": "Join a channel",
   "chat.channels": "Channels",
   "chat.closeTab": "Close this tab",
+  "chat.collapsed.mentions": "Channels with mentions: {count}",
+  "chat.collapsed.pmUnread": "Unread private messages: {count}",
   "chat.confirmLeave": "You are still connected to chat. Would you like to disconnect?",
   "chat.consoleChat": "You cannot chat here.",
   "chat.consoleTab": "Console",
