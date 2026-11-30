@@ -67,6 +67,16 @@
             <span class="fas fa-edit"></span
             ><span class="btn-text">{{ l('conversation.memo') }}</span>
           </a>
+
+          <a
+            href="#"
+            @click.prevent="togglePortraits()"
+            class="btn btn-link"
+            :class="{ active: portraitPanelVisible }"
+          >
+            <span class="fas fa-image-portrait"></span
+            ><span class="btn-text">{{ l('portraits.panel.toggle') }}</span>
+          </a>
         </div>
         <div
           style="
@@ -530,6 +540,7 @@
   import ReportDialog from './ReportDialog.vue';
   import { isCommand } from './slash_commands';
   import UserView from './UserView.vue';
+  import { portraitState, updatePanelLayout } from './portraits';
   import CharacterChannelList from './character/CharacterChannelList.vue';
   import * as _ from 'lodash';
   import Dropdown from '../components/Dropdown.vue';
@@ -602,6 +613,9 @@
       };
     },
     computed: {
+      portraitPanelVisible(): boolean {
+        return portraitState.layout.visible;
+      },
       conversation(): Conversation {
         return core.conversations.selectedConversation;
       },
@@ -1030,6 +1044,10 @@
 
       showLogs(): void {
         (<Logs>this.$refs['logsDialog']).show();
+      },
+
+      togglePortraits(): void {
+        void updatePanelLayout({ visible: !portraitState.layout.visible });
       },
 
       showSettings(): void {

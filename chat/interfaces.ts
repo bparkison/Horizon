@@ -255,6 +255,36 @@ export interface ExtendedSearchData extends SearchData {
 
 export type AvailableSort = 'normal' | 'status' | 'gender' | 'compatibility';
 
+export namespace Portraits {
+  /**
+   * Where a character's large portrait comes from.
+   * - auto: their Horizon Portrait if they have one, otherwise the F-List avatar
+   * - horizon: their Horizon Portrait (falls back like auto if it disappears)
+   * - gallery: an image from their F-List gallery
+   * - url: any image link you pasted (not limited to Horizon's host whitelist)
+   * - default: the standard 100px F-List avatar
+   */
+  export type Source = 'auto' | 'horizon' | 'gallery' | 'url' | 'default';
+
+  export interface Choice {
+    source: Source;
+    url?: string;
+    imageId?: number;
+    extension?: string;
+    /** Vertical focus of the crop, 0 = top, 100 = bottom. */
+    focusY?: number;
+  }
+
+  export interface PanelLayout {
+    visible: boolean;
+    side: 'left' | 'right';
+    /** Panel width in px. */
+    width: number;
+    /** Share of the panel's height given to the partner's portrait, 0-1. */
+    split: number;
+  }
+}
+
 export namespace Settings {
   export type Keys = {
     /** Global settings stored under '_' are of the type "Settings",character overrides are of the type "PartialSettings" */
@@ -279,6 +309,8 @@ export namespace Settings {
       groups: Conversation.ChannelGroup[];
       assignments?: { [channelId: string]: string };
     };
+    portraitChoices: { [characterKey: string]: Portraits.Choice | undefined };
+    portraitPanel: Portraits.PanelLayout;
   };
 
   export interface Store {

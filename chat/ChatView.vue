@@ -311,6 +311,7 @@
         </div>
       </div>
     </sidebar>
+    <portrait-panel side="left"></portrait-panel>
     <div
       style="
         display: flex;
@@ -394,6 +395,7 @@
       </div>
       <conversation :reportDialog="$refs['reportDialog']"></conversation>
     </div>
+    <portrait-panel side="right"></portrait-panel>
     <user-list></user-list>
     <channels ref="channelsDialog"></channels>
     <status-switcher ref="statusDialog"></status-switcher>
@@ -455,6 +457,7 @@
   import StatusSwitcher from './StatusSwitcher.vue';
   import { getStatusIcon } from './UserView.vue';
   import UserList from './UserList.vue';
+  import PortraitPanel from './PortraitPanel.vue';
   import UserMenu from './UserMenu.vue';
   import ImagePreview from './preview/ImagePreview.vue';
   import PrivateConversation = Conversation.PrivateConversation;
@@ -489,6 +492,7 @@
   export default Vue.extend({
     components: {
       'user-list': UserList,
+      'portrait-panel': PortraitPanel,
       channels: ChannelList,
       'status-switcher': StatusSwitcher,
       'character-search': CharacterSearch,
