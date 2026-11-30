@@ -376,6 +376,8 @@
   "consoleWarning.head": "THIS IS THE DANGER ZONE.",
   "conversation.ads": "Ads",
   "conversation.channels": "Channels",
+  "conversation.header.collapse": "Collapse top bar",
+  "conversation.header.expand": "Expand top bar",
   "conversation.memo": "Memo",
   "conversation.memoLabel": "Memo:",
   "conversationSettings.action": "Edit settings for {name}",

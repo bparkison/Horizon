@@ -282,6 +282,8 @@ export namespace Portraits {
     width: number;
     /** Share of the panel's height given to the partner's portrait, 0-1. */
     split: number;
+    /** Conversation top bar folded down to one slim line. */
+    headerCollapsed?: boolean;
   }
 }
 
