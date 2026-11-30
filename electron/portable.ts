@@ -4,6 +4,21 @@ import * as path from 'path';
 
 const portableDataDirName = 'horizon-data';
 
+// ^ Development builds share the installed app's name, and with it the same
+// data folder, whose databases the installed app keeps locked while it runs.
+// Keep dev data apart so both can run side by side. HORIZON_USER_DATA_DIR
+// picks any other folder.
+const userDataOverride =
+  process.env.HORIZON_USER_DATA_DIR ||
+  (process.env.NODE_ENV === 'development'
+    ? path.join(app.getPath('appData'), 'horizon-electron-dev')
+    : undefined);
+
+if (userDataOverride) {
+  app.setPath('userData', path.resolve(userDataOverride));
+  app.setAppLogsPath(path.join(path.resolve(userDataOverride), 'logs'));
+}
+
 function getAppDir(): string {
   // ^ The Windows portable exe and AppImages run from a temporary extraction
   if (process.env.PORTABLE_EXECUTABLE_DIR)

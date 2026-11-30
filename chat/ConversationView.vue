@@ -10,7 +10,27 @@
     "
     id="conversation"
   >
-    <div style="display: flex" v-if="isPrivate(conversation)" class="header">
+    <div
+      v-if="
+        headerCollapsed && (isPrivate(conversation) || isChannel(conversation))
+      "
+      class="header header-collapsed"
+    >
+      <a
+        href="#"
+        @click.prevent="toggleHeader()"
+        class="btn btn-link btn-sm"
+        :title="l('conversation.header.expand')"
+      >
+        <span class="fas fa-chevron-down"></span>
+      </a>
+      <span class="header-collapsed-name">{{ conversation.name }}</span>
+    </div>
+    <div
+      style="display: flex"
+      v-else-if="isPrivate(conversation)"
+      class="header"
+    >
       <img
         :src="characterImage"
         style="
@@ -66,6 +86,25 @@
           <a href="#" @click.prevent="showMemo()" class="btn btn-link">
             <span class="fas fa-edit"></span
             ><span class="btn-text">{{ l('conversation.memo') }}</span>
+          </a>
+
+          <a
+            href="#"
+            @click.prevent="togglePortraits()"
+            class="btn btn-link"
+            :class="{ active: portraitPanelVisible }"
+          >
+            <span class="fas fa-image-portrait"></span
+            ><span class="btn-text">{{ l('portraits.panel.toggle') }}</span>
+          </a>
+
+          <a
+            href="#"
+            @click.prevent="toggleHeader()"
+            class="btn btn-link"
+            :title="l('conversation.header.collapse')"
+          >
+            <span class="fas fa-chevron-up"></span>
           </a>
         </div>
         <div
@@ -137,6 +176,14 @@
             <span class="fa fa-exclamation-triangle"></span
             ><span class="btn-text">{{ l('chat.report') }}</span></a
           >
+          <a
+            href="#"
+            @click.prevent="toggleHeader()"
+            class="btn btn-link"
+            :title="l('conversation.header.collapse')"
+          >
+            <span class="fas fa-chevron-up"></span>
+          </a>
         </div>
 
         <div class="btn-toolbar">
@@ -530,6 +577,7 @@
   import ReportDialog from './ReportDialog.vue';
   import { isCommand } from './slash_commands';
   import UserView from './UserView.vue';
+  import { portraitState, updatePanelLayout } from './portraits';
   import CharacterChannelList from './character/CharacterChannelList.vue';
   import * as _ from 'lodash';
   import Dropdown from '../components/Dropdown.vue';
@@ -602,6 +650,12 @@
       };
     },
     computed: {
+      portraitPanelVisible(): boolean {
+        return portraitState.layout.visible;
+      },
+      headerCollapsed(): boolean {
+        return !!portraitState.layout.headerCollapsed;
+      },
       conversation(): Conversation {
         return core.conversations.selectedConversation;
       },
@@ -1032,6 +1086,16 @@
         (<Logs>this.$refs['logsDialog']).show();
       },
 
+      togglePortraits(): void {
+        void updatePanelLayout({ visible: !portraitState.layout.visible });
+      },
+
+      toggleHeader(): void {
+        void updatePanelLayout({
+          headerCollapsed: !portraitState.layout.headerCollapsed
+        });
+      },
+
       showSettings(): void {
         (<ConversationSettings>this.$refs['settingsDialog']).show();
       },
@@ -1182,6 +1246,18 @@
   @import '~bootstrap/scss/mixins/breakpoints';
 
   #conversation {
+    .header-collapsed {
+      display: flex;
+      align-items: center;
+      min-height: 0;
+      padding: 0;
+      .header-collapsed-name {
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
     .header {
       @media (min-width: breakpoint-min(md)) {
         margin-right: 32px;
