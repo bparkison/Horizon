@@ -445,18 +445,6 @@
           </span>
         </span>
       </template>
-      <div
-        v-if="isPrivate(conversation) && conversation.typingStatus !== 'clear'"
-        class="typing-bubble"
-        :class="{ paused: conversation.typingStatus === 'paused' }"
-        :title="
-          l('chat.typing.' + conversation.typingStatus, {
-            character: conversation.name
-          })
-        "
-      >
-        <span></span><span></span><span></span>
-      </div>
     </div>
     <div
       class="composer-resize-handle"
@@ -487,22 +475,6 @@
       :characterName="ownName"
       :type="'big'"
     >
-      <span
-        v-if="isPrivate(conversation) && conversation.typingStatus !== 'clear'"
-        class="chat-info-text"
-      >
-        <user
-          :character="conversation.character"
-          :match="false"
-          :bookmark="false"
-          :isMarkerShown="shouldShowMarker"
-        ></user
-        >&nbsp;{{
-          l('chat.typing.' + conversation.typingStatus, {
-            character: ''
-          }).trim()
-        }}
-      </span>
       <div v-show="conversation.infoText" class="chat-info-text">
         <span
           class="fa fa-times"
@@ -807,9 +779,6 @@
       },
       'conversation.infoText'(newValue: string, oldValue: string): void {
         if (oldValue.length === 0 && newValue.length > 0) this.keepScroll();
-      },
-      'conversation.typingStatus'(str: string, oldValue: string): void {
-        if (oldValue === 'clear') this.keepScroll();
       }
     },
     async beforeMount(): Promise<void> {
@@ -1353,54 +1322,6 @@
   @import '~bootstrap/scss/mixins/breakpoints';
 
   #conversation {
-    // Texting-app style typing indicator at the bottom of PM message lists
-    .typing-bubble {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      height: 18px;
-      min-width: 34px;
-      padding: 0 8px;
-      margin: 4px 0 2px 4px;
-      border-radius: 9px 9px 9px 3px;
-      background: var(--bs-secondary-bg, rgba(127, 127, 127, 0.2));
-      opacity: 0.85;
-      span {
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--bs-secondary-color, currentColor);
-        animation: typing-bubble-bounce 1.2s infinite ease-in-out;
-        &:nth-child(2) {
-          animation-delay: 0.15s;
-        }
-        &:nth-child(3) {
-          animation-delay: 0.3s;
-        }
-      }
-      &.paused span {
-        visibility: hidden;
-        animation: none;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        span {
-          animation: none;
-        }
-      }
-    }
-    @keyframes typing-bubble-bounce {
-      0%,
-      60%,
-      100% {
-        transform: translateY(0);
-        opacity: 0.5;
-      }
-      30% {
-        transform: translateY(-3px);
-        opacity: 1;
-      }
-    }
-
     // Header buttons are icons with tooltips; the labels took too much room
     .header .btn-text:not(.keep-text) {
       display: none;
