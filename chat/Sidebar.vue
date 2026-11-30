@@ -27,6 +27,7 @@
           class="fas"
           :class="right ? 'fa-chevron-left' : 'fa-chevron-right'"
         ></span>
+        <slot name="collapsed"></slot>
       </button>
       <div class="body" :style="bodyStyle" ref="body">
         <slot></slot>
