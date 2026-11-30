@@ -7,7 +7,13 @@
     @touchstart.passive="userMenuHandle"
     @touchend="userMenuHandle"
   >
-    <sidebar id="sidebar" :label="l('chat.menu')" icon="fa-bars">
+    <sidebar
+      id="sidebar"
+      :label="l('chat.menu')"
+      icon="fa-bars"
+      storage-key="left"
+      :collapsible="true"
+    >
       <div id="sidebarUserInfo">
         <div
           style="min-height: 65px; overflow: auto"

@@ -5,6 +5,7 @@
     icon="fa-users"
     :right="true"
     :open="expanded"
+    storage-key="right"
   >
     <tabs
       style="flex-shrink: 0"

@@ -313,6 +313,9 @@ export namespace Settings {
     };
     portraitChoices: { [characterKey: string]: Portraits.Choice | undefined };
     portraitPanel: Portraits.PanelLayout;
+    sidebarLayout: {
+      [sidebar: string]: { width?: number; collapsed?: boolean } | undefined;
+    };
   };
 
   export interface Store {
