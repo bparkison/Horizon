@@ -271,8 +271,12 @@ export namespace Portraits {
     url?: string;
     imageId?: number;
     extension?: string;
+    /** Horizontal focus of the crop, 0 = left, 100 = right. */
+    focusX?: number;
     /** Vertical focus of the crop, 0 = top, 100 = bottom. */
     focusY?: number;
+    /** Zoom around the focus point, 1 = fill the frame. */
+    zoom?: number;
   }
 
   export interface PanelLayout {

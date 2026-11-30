@@ -36,20 +36,18 @@
         >
           <img
             :src="imageFor(slot.name)"
-            :style="{ objectPosition: '50% ' + focusFor(slot.name) + '%' }"
+            :style="imageStyle(slot.name)"
             :alt="slot.name"
+            :title="slot.name"
             @error="onImageError(slot.name, $event)"
           />
-          <div class="portrait-caption">
-            <span class="portrait-name">{{ slot.name }}</span>
-            <button
-              class="btn btn-sm btn-dark portrait-change"
-              :title="l('portraits.panel.change')"
-              @click="openPicker(slot.name)"
-            >
-              <i class="fas fa-image"></i>
-            </button>
-          </div>
+          <button
+            class="btn btn-sm btn-dark portrait-change"
+            :title="l('portraits.panel.change') + ' (' + slot.name + ')'"
+            @click="openPicker(slot.name)"
+          >
+            <i class="fas fa-image"></i>
+          </button>
         </div>
         <div
           v-if="i === 0"
@@ -78,6 +76,7 @@
     loadPortraitSettings,
     PANEL_MAX_WIDTH,
     PANEL_MIN_WIDTH,
+    portraitImageStyle,
     portraitState,
     resolvePortraitUrl,
     updatePanelLayout
@@ -149,9 +148,8 @@
         const url = resolvePortraitUrl(name);
         return this.failed[url] ? Utils.avatarURL(name) : url;
       },
-      focusFor(name: string): number {
-        const focus = getPortraitChoice(name).focusY;
-        return focus === undefined ? 50 : focus;
+      imageStyle(name: string): Record<string, string> {
+        return portraitImageStyle(getPortraitChoice(name));
       },
       onImageError(name: string, e: Event): void {
         const src = (e.target as HTMLImageElement).getAttribute('src') || '';
@@ -321,28 +319,10 @@
     }
   }
 
-  .portrait-caption {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 18px 8px 6px 10px;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.65));
-    color: #fff;
-  }
-
-  .portrait-name {
-    font-weight: 600;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .portrait-change {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
     opacity: 0;
     transition: opacity 0.15s;
   }
