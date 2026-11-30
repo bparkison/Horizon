@@ -443,6 +443,29 @@
       <conversation :reportDialog="$refs['reportDialog']"></conversation>
     </div>
     <portrait-panel side="right"></portrait-panel>
+    <div
+      class="view-mode-pills"
+      v-if="viewModes.rpFocus || viewModes.incognito"
+    >
+      <button
+        v-if="viewModes.incognito"
+        class="btn btn-sm btn-warning view-mode-pill"
+        :title="l('viewModes.turnOff') + ' (' + shortcutLabel('X') + ')'"
+        @click="toggleIncognito()"
+      >
+        <i class="fa-solid fa-eye-slash"></i> {{ l('viewModes.incognitoOn') }}
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <button
+        v-if="viewModes.rpFocus"
+        class="btn btn-sm btn-secondary view-mode-pill"
+        :title="l('viewModes.turnOff') + ' (' + shortcutLabel('F') + ')'"
+        @click="toggleRpFocus()"
+      >
+        <i class="fa-solid fa-book-open"></i> {{ l('viewModes.rpFocus') }}
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
     <user-list></user-list>
     <channels ref="channelsDialog"></channels>
     <status-switcher ref="statusDialog"></status-switcher>
@@ -1568,6 +1591,22 @@
       z-index: 1;
       box-shadow: 0 0 0 2px var(--bs-list-group-bg, var(--bs-body-bg));
     }
+  }
+
+  .view-mode-pills {
+    position: fixed;
+    left: 8px;
+    bottom: 8px;
+    z-index: 20;
+    display: flex;
+    gap: 6px;
+  }
+
+  .view-mode-pill {
+    border-radius: 999px;
+    opacity: 0.9;
+    font-size: 0.8rem;
+    padding: 2px 10px;
   }
 
   #sidebar {
