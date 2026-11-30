@@ -132,7 +132,7 @@
             <button
               href="#"
               role="button"
-              class="userInfo-button-item btn btn-outline-secondary"
+              class="userInfo-button-item userInfo-logout btn btn-outline-secondary"
               :title="l('chat.logout')"
               @click.prevent="logOut()"
             >

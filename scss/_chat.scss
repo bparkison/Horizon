@@ -307,9 +307,17 @@ body.horizon-incognito {
     --bs-btn-border-width: 0px;
     color: var(--bs-link-color);
     flex: 1 1 0;
-    padding: 5px 0px;
-    min-width: 40px;
-    font-size: 1.25rem;
+    padding: 4px 0px;
+    min-width: 30px;
+    font-size: 1.05rem;
+    opacity: 0.8;
+    &:hover,
+    &.active {
+      opacity: 1;
+    }
+    &.userInfo-logout:hover {
+      color: var(--bs-danger);
+    }
     --bs-btn-hover-bg: var(--bs-secondary-bg);
     &.btn-outline-success {
       color: var(--bs-success);

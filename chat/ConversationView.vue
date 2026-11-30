@@ -60,23 +60,6 @@
           <span class="header-actions">
             <a
               href="#"
-              @click.prevent="showLogs()"
-              class="btn btn-link"
-              :title="l('logs.title')"
-            >
-              <span class="fa fa-file-alt"></span>
-            </a>
-            <a
-              href="#"
-              @click.prevent="showSettings()"
-              class="btn btn-link"
-              :title="l('conversationSettings.title')"
-            >
-              <span class="fa fa-cog"></span>
-            </a>
-            <view-mode-indicators></view-mode-indicators>
-            <a
-              href="#"
               @click.prevent="showMemo()"
               class="btn btn-link"
               :title="l('conversation.memo')"
@@ -92,6 +75,23 @@
             >
               <span class="fas fa-image-portrait"></span>
             </a>
+            <a
+              href="#"
+              @click.prevent="showLogs()"
+              class="btn btn-link"
+              :title="l('logs.title')"
+            >
+              <span class="fa fa-file-alt"></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="showSettings()"
+              class="btn btn-link"
+              :title="l('conversationSettings.title')"
+            >
+              <span class="fa fa-cog"></span>
+            </a>
+            <view-mode-indicators></view-mode-indicators>
             <dropdown
               :keep-open="false"
               wrap-class="btn-group header-more"
@@ -176,52 +176,58 @@
               l('channel.description')
             }}</span>
           </a>
-          <a
-            href="#"
-            @click.prevent="showManage()"
-            :title="l('manageChannel.open')"
-            v-show="isChannelMod"
-            class="btn btn-link"
-          >
-            <span class="fa fa-edit"></span>
-            <span class="btn-text">{{ l('manageChannel.open') }}</span>
-          </a>
-          <a
-            href="#"
-            @click.prevent="showLogs()"
-            :title="l('logs.title')"
-            class="btn btn-link"
-          >
-            <span class="fa fa-file-alt"></span>
-            <span class="btn-text">{{ l('logs.title') }}</span>
-          </a>
-          <a
-            href="#"
-            @click.prevent="showSettings()"
-            :title="l('conversationSettings.title')"
-            class="btn btn-link"
-          >
-            <span class="fa fa-cog"></span>
-            <span class="btn-text">{{ l('conversationSettings.title') }}</span>
-          </a>
-          <view-mode-indicators></view-mode-indicators>
-          <a
-            href="#"
-            @click.prevent="reportDialog.report()"
-            :title="l('chat.report')"
-            class="btn btn-link"
-          >
-            <span class="fa fa-exclamation-triangle"></span
-            ><span class="btn-text">{{ l('chat.report') }}</span></a
-          >
-          <a
-            href="#"
-            @click.prevent="toggleHeader()"
-            class="btn btn-link"
-            :title="l('conversation.header.collapse')"
-          >
-            <span class="fas fa-chevron-up"></span>
-          </a>
+          <span class="header-actions">
+            <a
+              href="#"
+              @click.prevent="showLogs()"
+              :title="l('logs.title')"
+              class="btn btn-link"
+            >
+              <span class="fa fa-file-alt"></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="showSettings()"
+              :title="l('conversationSettings.title')"
+              class="btn btn-link"
+            >
+              <span class="fa fa-cog"></span>
+            </a>
+            <view-mode-indicators></view-mode-indicators>
+            <dropdown
+              :keep-open="false"
+              wrap-class="btn-group header-more"
+              link-class="btn btn-link"
+              icon-class="fas fa-ellipsis"
+              :title="''"
+            >
+              <button
+                v-if="isChannelMod"
+                class="dropdown-item"
+                type="button"
+                @click="showManage()"
+              >
+                <span class="fa fa-fw fa-edit"></span>
+                {{ l('manageChannel.open') }}
+              </button>
+              <button
+                class="dropdown-item"
+                type="button"
+                @click="reportDialog.report()"
+              >
+                <span class="fa fa-fw fa-exclamation-triangle"></span>
+                {{ l('chat.report') }}
+              </button>
+            </dropdown>
+            <a
+              href="#"
+              @click.prevent="toggleHeader()"
+              class="btn btn-link"
+              :title="l('conversation.header.collapse')"
+            >
+              <span class="fas fa-chevron-up"></span>
+            </a>
+          </span>
         </div>
 
         <div class="btn-toolbar">
@@ -336,10 +342,9 @@
         href="#"
         @click.prevent="showLogs()"
         :title="l('logs.title')"
-        class="btn btn-link"
+        class="btn btn-link header-actions"
       >
         <span class="fa fa-file-alt"></span>
-        <span class="btn-text">{{ l('logs.title') }}</span>
       </a>
     </div>
     <div class="search input-group" v-show="showSearch">
@@ -1347,6 +1352,15 @@
       border-radius: 3px;
       &:hover {
         background: rgba(127, 127, 127, 0.4);
+      }
+    }
+    .header-actions .btn-link,
+    .header-actions.btn-link {
+      opacity: 0.7;
+      &:hover,
+      &.active,
+      &.show {
+        opacity: 1;
       }
     }
     .header-more .dropdown-menu {
