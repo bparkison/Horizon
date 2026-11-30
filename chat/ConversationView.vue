@@ -25,6 +25,7 @@
         <span class="fas fa-chevron-down"></span>
       </a>
       <span class="header-collapsed-name">{{ conversation.name }}</span>
+      <view-mode-indicators></view-mode-indicators>
     </div>
     <div
       style="display: flex"
@@ -73,6 +74,7 @@
             >
               <span class="fa fa-cog"></span>
             </a>
+            <view-mode-indicators></view-mode-indicators>
             <a
               href="#"
               @click.prevent="showMemo()"
@@ -202,6 +204,7 @@
             <span class="fa fa-cog"></span>
             <span class="btn-text">{{ l('conversationSettings.title') }}</span>
           </a>
+          <view-mode-indicators></view-mode-indicators>
           <a
             href="#"
             @click.prevent="reportDialog.report()"
@@ -629,6 +632,7 @@
   import CharacterChannelList from './character/CharacterChannelList.vue';
   import * as _ from 'lodash';
   import Dropdown from '../components/Dropdown.vue';
+  import ViewModeIndicators from './ViewModeIndicators.vue';
   import { EventBus } from './preview/event-bus';
   import { MemoManager } from './character/memo';
   import { CharacterMemo } from '../site/character_page/interfaces';
@@ -650,6 +654,7 @@
       'ad-view': CharacterAdView,
       'channel-list': CharacterChannelList,
       dropdown: Dropdown,
+      'view-mode-indicators': ViewModeIndicators,
       adSettings: ConversationAdSettings,
       modal: Modal
     },
