@@ -401,6 +401,7 @@ export namespace Settings {
 
     readonly chatLayoutMode: 'classic' | 'modern';
     readonly messageGrouping: boolean;
+    readonly pmDialogueColor: boolean;
     readonly forceQuickConvoList: boolean;
 
     readonly horizonCacheDraftMessages: boolean;

@@ -151,6 +151,7 @@ export class Settings implements ISettings {
 
   chatLayoutMode: 'classic' | 'modern' = 'classic';
   messageGrouping = true;
+  pmDialogueColor = true;
   forceQuickConvoList = false;
 
   horizonCacheDraftMessages = true;

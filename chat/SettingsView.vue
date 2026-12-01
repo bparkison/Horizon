@@ -1730,6 +1730,19 @@
             />
 
             <settings-override
+              :label="l('settings.pmDialogueColor')"
+              :description="l('settings.pmDialogueColor.description')"
+              :globalValue="settings.pmDialogueColor"
+              :overrideValue="characterOverrides.pmDialogueColor"
+              :usingGlobal="isUsingGlobal()"
+              name="pmDialogueColor"
+              @update:globalValue="settings.pmDialogueColor = $event"
+              @update:overrideValue="
+                $set(characterOverrides, 'pmDialogueColor', $event)
+              "
+            />
+
+            <settings-override
               :label="l('settings.messageSeparators')"
               :globalValue="settings.messageSeparators"
               :overrideValue="characterOverrides.messageSeparators"

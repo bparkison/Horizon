@@ -963,6 +963,8 @@
   "settings.maxAge": "Characters older than (years)",
   "settings.messageGrouping": "Group messages together in modern layout",
   "settings.messageGrouping.description": "Merges recent messages from the same sender",
+  "settings.pmDialogueColor": "Color quoted dialogue in private messages",
+  "settings.pmDialogueColor.description": "Text inside \"quotes\" gets its own color, like SillyTavern. Channels are left alone.",
   "settings.messagePortraitHighQuality": "Show high-quality portraits next to messages and conversations",
   "settings.messageSeparators": "Display separator lines between messages",
   "settings.minAge": "Characters younger than (years)",

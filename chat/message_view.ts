@@ -11,6 +11,7 @@ import { formatTime } from './common';
 import core from './core';
 import { Conversation } from './interfaces';
 import { portraitState } from './portraits';
+import { clearDialogue, colorDialogue } from './dialogue_color';
 import UserView from './UserView.vue';
 import IconView from '../bbcode/IconView.vue';
 import { Scoring } from '../learn/matcher-types';
@@ -275,6 +276,15 @@ export default Vue.extend({
     const highlightTerm: string =
       typeof this.highlight === 'string' ? this.highlight : '';
     const needsHighlight = highlightTerm.length > 0;
+    // Quoted dialogue gets its own color, in private messages only
+    const colorQuotes = this.wantsDialogueColor();
+    const decorate =
+      needsHighlight || colorQuotes
+        ? (elm: HTMLElement) => {
+            if (colorQuotes) colorDialogue(elm);
+            if (needsHighlight) this.applyHighlight(elm);
+          }
+        : undefined;
     const bbcodeNode = createElement(BBCodeView(core.bbCodeParser), {
       ...(this.highlight !== undefined
         ? { staticClass: 'bbcode-message-text' }
@@ -283,7 +293,7 @@ export default Vue.extend({
         unsafeText: isModern ? messageAdjustment : message.text,
         afterInsert: isAd
           ? (elm: HTMLElement) => {
-              if (needsHighlight) this.applyHighlight(elm);
+              if (decorate) decorate(elm);
               setImmediate(() => {
                 if (isModern) {
                   // Pushes elm up three times rather than one with modern to make it parent to the top level of a message.
@@ -310,9 +320,7 @@ export default Vue.extend({
                 }
               });
             }
-          : needsHighlight
-            ? (elm: HTMLElement) => this.applyHighlight(elm)
-            : undefined
+          : decorate
       }
     });
 
@@ -394,6 +402,23 @@ export default Vue.extend({
       this.applyHighlight(
         (this.$el as HTMLElement).querySelector('.bbcode-message-text')
       );
+    },
+    // re-color already rendered rows when the setting is flipped
+    dialogueColorOn(this: any, on: boolean): void {
+      if (!this.$el) return;
+      const root = (this.$el as HTMLElement).querySelector(
+        '.bbcode-message-text'
+      ) as HTMLElement | null;
+      clearDialogue(root);
+      if (on && this.wantsDialogueColor()) {
+        colorDialogue(root);
+        this.applyHighlight(root);
+      }
+    }
+  },
+  computed: {
+    dialogueColorOn(): boolean {
+      return !!core.state.settings.pmDialogueColor;
     }
   },
   data() {
@@ -418,6 +443,19 @@ export default Vue.extend({
     }
   },
   methods: {
+    // PM conversation view only: not channels, the console, or the log viewer
+    wantsDialogueColor(): boolean {
+      const type = this.message.type;
+      return (
+        !!core.state.settings.pmDialogueColor &&
+        this.channel === undefined &&
+        !this.logs &&
+        Conversation.isPrivate(core.conversations.selectedConversation) &&
+        (type === Conversation.Message.Type.Message ||
+          type === Conversation.Message.Type.Action)
+      );
+    },
+
     // clears and reapplies highlights, called by the watcher and afterInsert
     applyHighlight(root: HTMLElement | null): void {
       if (root === null) return;
