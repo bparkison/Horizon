@@ -103,3 +103,22 @@ export function clearDialogue(root: HTMLElement | null): void {
   });
   root.normalize();
 }
+
+/** The theme's built-in dialogue colour as '#rrggbb', for colour pickers. */
+export function themeDialogueColor(): string {
+  const probe = document.createElement('span');
+  probe.className = DIALOGUE_CLASS;
+  probe.style.display = 'none';
+  document.body.appendChild(probe);
+  const rgb = getComputedStyle(probe).color;
+  document.body.removeChild(probe);
+  const m = rgb.match(/\d+/g);
+  if (m === null || m.length < 3) return '#e8a04e';
+  return (
+    '#' +
+    m
+      .slice(0, 3)
+      .map(n => (+n).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
