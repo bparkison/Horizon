@@ -133,6 +133,88 @@
         ></settings-radio>
       </div>
     </div>
+
+    <template v-if="isPrivate">
+      <h6 class="px-2 pt-2">{{ l('conversationSettings.pmLook') }}</h6>
+      <div class="mb-3">
+        <div class="d-flex p-2 justify-content-between align-items-start">
+          <div class="w-50">
+            <label
+              class="control-label"
+              :for="'dialogueColor' + conversation.key"
+              >{{
+                l('conversationSettings.dialogueColor', {
+                  name: conversation.name
+                })
+              }}</label
+            >
+            <div class="text-muted">
+              {{ l('conversationSettings.dialogueColor.description') }}
+            </div>
+          </div>
+          <settings-color
+            :name="'dialogueColor' + conversation.key"
+            :value="dialogueColor"
+            :fallback="themeDialogueColor"
+            :unsetLabel="l('settings.dialogueColor.themeDefault')"
+            :resetLabel="l('settings.dialogueColor.reset')"
+            resetTo=""
+            @input="dialogueColor = $event || ''"
+          />
+        </div>
+
+        <div class="d-flex p-2 justify-content-between align-items-start">
+          <div class="w-50">
+            <label class="control-label" for="portraitPanelVisible">{{
+              l('conversationSettings.portraitPanel')
+            }}</label>
+            <div class="text-muted">
+              {{ l('conversationSettings.portraitPanel.description') }}
+            </div>
+          </div>
+          <settings-checkbox
+            v-model="portraitVisible"
+            name="portraitPanelVisible"
+          ></settings-checkbox>
+        </div>
+        <div class="d-flex p-2 justify-content-between align-items-center">
+          <div class="w-50">
+            <label class="control-label" for="portraitPanelSide">{{
+              l('conversationSettings.portraitSide')
+            }}</label>
+          </div>
+          <select
+            id="portraitPanelSide"
+            class="form-select w-auto"
+            v-model="portraitSide"
+          >
+            <option value="left">
+              {{ l('conversationSettings.portraitSide.left') }}
+            </option>
+            <option value="right">
+              {{ l('conversationSettings.portraitSide.right') }}
+            </option>
+          </select>
+        </div>
+        <div class="d-flex p-2 justify-content-between align-items-center">
+          <div class="w-50">
+            <label class="control-label">{{
+              l('conversationSettings.portraitSize')
+            }}</label>
+            <div class="text-muted">
+              {{ l('conversationSettings.portraitSize.description') }}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            @click="resetPortraitSize"
+          >
+            {{ l('conversationSettings.portraitSize.reset') }}
+          </button>
+        </div>
+      </div>
+    </template>
   </modal>
 </template>
 
@@ -140,6 +222,13 @@
   import CustomDialog from '../components/custom_dialog';
   import SettingsRadio from '../components/settings/SettingsRadio.vue';
   import SettingsCheckbox from '../components/settings/SettingsCheckbox.vue';
+  import SettingsColor from '../components/settings/SettingsColor.vue';
+  import { themeDialogueColor as readThemeDialogueColor } from './dialogue_color';
+  import {
+    defaultPanelLayout,
+    portraitState,
+    updatePanelLayout
+  } from './portraits';
   import Modal from '../components/Modal.vue';
   import { Conversation } from './interfaces';
   import l from './localize';
@@ -148,7 +237,8 @@
     components: {
       modal: Modal,
       'settings-radio': SettingsRadio,
-      'settings-checkbox': SettingsCheckbox
+      'settings-checkbox': SettingsCheckbox,
+      'settings-color': SettingsColor
     },
     props: {
       conversation: { type: Object as () => Conversation, required: true }
@@ -164,12 +254,19 @@
         joinMessages: Conversation.Setting.Default,
         defaultHighlights: true,
         logMessages: Conversation.Setting.Default,
-        muted: false
+        muted: false,
+        dialogueColor: '',
+        themeDialogueColor: '#e8a04e',
+        portraitVisible: true,
+        portraitSide: 'right' as 'left' | 'right'
       };
     },
     computed: {
       isChannel(): boolean {
         return Conversation.isChannel(this.conversation);
+      },
+      isPrivate(): boolean {
+        return Conversation.isPrivate(this.conversation);
       }
     },
     methods: {
@@ -183,6 +280,16 @@
         this.horizonHighlightUsers = settings.horizonHighlightUsers.join(',');
         this.logMessages = settings.logMessages;
         this.muted = settings.muted;
+        this.dialogueColor = settings.dialogueColor || '';
+        this.themeDialogueColor = readThemeDialogueColor();
+        this.portraitVisible = portraitState.layout.visible;
+        this.portraitSide = portraitState.layout.side;
+      },
+      resetPortraitSize(): void {
+        void updatePanelLayout({
+          width: defaultPanelLayout.width,
+          split: defaultPanelLayout.split
+        });
       },
       submit(): void {
         this.conversation.settings = {
@@ -201,8 +308,19 @@
           defaultHighlights: this.defaultHighlights,
           adSettings: this.conversation.settings.adSettings,
           logMessages: this.logMessages,
-          muted: this.muted
+          muted: this.muted,
+          dialogueColor: this.dialogueColor
         };
+        if (
+          this.isPrivate &&
+          (this.portraitVisible !== portraitState.layout.visible ||
+            this.portraitSide !== portraitState.layout.side)
+        )
+          void updatePanelLayout({
+            visible: this.portraitVisible,
+            side: this.portraitSide
+          });
+        this.$emit('saved');
       }
     }
   });

@@ -165,6 +165,8 @@ export namespace Conversation {
     readonly horizonHighlightUsers: ReadonlyArray<string>;
     readonly logMessages: Setting;
     readonly muted: boolean;
+    // PMs only: the partner's dialogue colour, '' for the theme default
+    readonly dialogueColor?: string;
   }
 
   export interface AdSettings {
@@ -401,6 +403,9 @@ export namespace Settings {
 
     readonly chatLayoutMode: 'classic' | 'modern';
     readonly messageGrouping: boolean;
+    readonly pmDialogueColor: boolean;
+    // '#rrggbb', or '' for the theme's default dialogue colour
+    readonly pmDialogueColorOwn: string;
     readonly forceQuickConvoList: boolean;
 
     readonly horizonCacheDraftMessages: boolean;
