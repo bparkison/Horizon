@@ -864,11 +864,26 @@ class NotesConversation
     }
     this.loading = true;
     try {
-      const [notes, characters] = await Promise.all([
+      const [allNotes, characters] = await Promise.all([
         core.siteSession.notes.conversationWith(this.partner.name),
         getNoteCharacters().catch(() => ({}) as { [name: string]: number })
       ]);
       this.ownChoices = Object.keys(characters);
+
+      // F-List's search returns every note in your mailbox that involves the
+      // partner. When the partner is one of your own characters, that
+      // includes their notes with other people, so keep only notes between
+      // the partner and your characters.
+      const partner = this.partner.name.toLowerCase();
+      const own: { [name: string]: true } = {};
+      for (const name of this.ownChoices) own[name.toLowerCase()] = true;
+      const isOwn = (name: string): boolean =>
+        this.ownChoices.length === 0 || own[name.toLowerCase()] === true;
+      const notes = allNotes.filter(note =>
+        note.sourceName.toLowerCase() === partner
+          ? isOwn(note.destName)
+          : note.destName.toLowerCase() === partner && isOwn(note.sourceName)
+      );
 
       let fresh = 0;
       const messages = notes.map(note => {
@@ -899,7 +914,7 @@ class NotesConversation
         // Reply as whichever of your characters this partner last wrote with.
         if (!this.loaded) {
           const own =
-            last.sourceName.toLowerCase() === this.partner.name.toLowerCase()
+            last.sourceName.toLowerCase() === partner
               ? last.destName
               : last.sourceName;
           if (this.ownChoices.length === 0 || this.ownChoices.includes(own))
