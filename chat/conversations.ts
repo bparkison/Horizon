@@ -868,7 +868,10 @@ class NotesConversation
         core.siteSession.notes.conversationWith(this.partner.name),
         getNoteCharacters().catch(() => ({}) as { [name: string]: number })
       ]);
-      this.ownChoices = Object.keys(characters);
+      // You can't note a character from itself, so leave the partner out.
+      this.ownChoices = Object.keys(characters).filter(
+        name => name.toLowerCase() !== this.partner.name.toLowerCase()
+      );
 
       // F-List's search returns every note in your mailbox that involves the
       // partner. When the partner is one of your own characters, that
