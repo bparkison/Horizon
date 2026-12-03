@@ -40,6 +40,13 @@ export class SiteSession {
 
   private csrf = '';
 
+  /** The account's characters (name → id), from the login ticket. */
+  characters: { [name: string]: number } = {};
+
+  setCharacters(characters: { [name: string]: number }): void {
+    this.characters = { ...characters };
+  }
+
   setCredentials(account: string, password: string): void {
     this.account = account;
     this.password = password;

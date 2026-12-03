@@ -186,6 +186,9 @@ export class NotesApi {
 
   /** Your characters as F-List's "Send as" menu lists them: name → id. */
   async ownCharacters(): Promise<{ [name: string]: number }> {
+    // The login ticket already lists the account's characters.
+    if (Object.keys(this.session.characters).length > 0)
+      return { ...this.session.characters };
     if (!this.session.isActive()) await this.session.relogin();
     const res = await this.session.get('/read_notes.php', true);
     const match =

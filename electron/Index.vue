@@ -847,6 +847,7 @@
             this.settings.account,
             sharedTicketProvider(this.settings.account, this.password)
           );
+          core.siteSession.setCharacters(data.characters);
           this.characters = Object.keys(data.characters)
             .map(name => ({ name, id: data.characters[name], deleted: false }))
             .sort((x, y) => x.name.localeCompare(y.name));

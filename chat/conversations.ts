@@ -790,7 +790,10 @@ let noteCharactersAccount: string | undefined;
 async function getNoteCharacters(): Promise<{ [name: string]: number }> {
   const account = core.state.generalSettings?.account;
   if (noteCharacters === undefined || noteCharactersAccount !== account) {
-    noteCharacters = await core.siteSession.notes.ownCharacters();
+    const found = await core.siteSession.notes.ownCharacters();
+    // Don't remember an empty answer; try again next time.
+    if (Object.keys(found).length === 0) return found;
+    noteCharacters = found;
     noteCharactersAccount = account;
   }
   return noteCharacters;
