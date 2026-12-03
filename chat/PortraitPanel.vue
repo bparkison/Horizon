@@ -108,7 +108,15 @@
       },
       partner(): Character | undefined {
         const c = this.conversations.selectedConversation;
+        if (Conversation.isNotes(c)) return c.partner;
         return Conversation.isPrivate(c) ? c.character : undefined;
+      },
+      ownName(): string {
+        const c = this.conversations.selectedConversation;
+        // Notes are between two specific characters, which may not be the
+        // one you are logged into chat with.
+        if (Conversation.isNotes(c) && c.ownName) return c.ownName;
+        return core.characters.ownCharacter.name;
       },
       shown(): boolean {
         return (
@@ -120,10 +128,7 @@
       },
       slots(): { name: string }[] {
         if (!this.partner) return [];
-        return [
-          { name: this.partner.name },
-          { name: core.characters.ownCharacter.name }
-        ];
+        return [{ name: this.partner.name }, { name: this.ownName }];
       }
     },
     watch: {
@@ -132,6 +137,9 @@
         handler(c: Character | undefined): void {
           if (c) void ensureProfileOverrides(c.name);
         }
+      },
+      ownName(name: string): void {
+        if (name) void ensureProfileOverrides(name);
       }
     },
     mounted(): void {

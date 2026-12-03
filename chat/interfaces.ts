@@ -98,6 +98,29 @@ export namespace Conversation {
     sendAd(text: string): Promise<void>;
   }
 
+  /** Site notes with one character, shown as a chat tab. */
+  export interface NotesConversation extends TabConversation {
+    readonly isNotes: true;
+    readonly partner: Character;
+    /** Which of your characters replies are sent as. */
+    ownName: string;
+    /** Your characters that can send notes. */
+    readonly ownChoices: ReadonlyArray<string>;
+    /** Subject for the next note. */
+    subject: string;
+    readonly loading: boolean;
+    /** Seconds left before a queued note goes out (F-List's 20s limit). */
+    readonly sendCountdown: number;
+    readonly sending: boolean;
+    refresh(): Promise<void>;
+  }
+
+  export function isNotes(
+    conversation: Conversation
+  ): conversation is NotesConversation {
+    return (<Partial<NotesConversation>>conversation).isNotes === true;
+  }
+
   export function isPrivate(
     conversation: Conversation
   ): conversation is PrivateConversation {
@@ -120,6 +143,7 @@ export namespace Conversation {
 
   export interface State {
     readonly privateConversations: ReadonlyArray<PrivateConversation>;
+    readonly notesConversations: ReadonlyArray<NotesConversation>;
     readonly channelConversations: ReadonlyArray<ChannelConversation>;
     readonly consoleTab: Conversation;
     readonly recent: ReadonlyArray<RecentPrivateConversation>;
@@ -139,6 +163,12 @@ export namespace Conversation {
       character: Character,
       noCreate: boolean
     ): PrivateConversation | undefined;
+
+    getNotes(character: Character): NotesConversation;
+    getNotes(
+      character: Character,
+      noCreate: boolean
+    ): NotesConversation | undefined;
 
     channelGroups: ChannelGroup[];
     channelGroupAssignments: { [channelId: string]: string };
@@ -381,6 +411,7 @@ export namespace Settings {
     readonly risingComparisonInSearch: boolean;
 
     readonly risingShowUnreadOfflineCount: boolean;
+    readonly horizonNotesTabs: boolean;
     readonly risingShowPortraitNearInput: boolean;
     readonly risingShowPortraitInMessage: boolean;
     readonly risingShowHighQualityPortraits: boolean;

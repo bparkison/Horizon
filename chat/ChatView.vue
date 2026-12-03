@@ -252,6 +252,77 @@
           </a>
         </div>
 
+        <template
+          v-if="
+            coreState.settings.horizonNotesTabs &&
+            conversations.notesConversations.length > 0
+          "
+        >
+          <div style="clear: both" class="conversationList-header d-flex">
+            <span class="flex-grow-1">
+              <span class="btn btn-link notes-section-title">
+                <span class="fas fa-envelope"></span>
+                {{ l('notes.section') }}</span
+              >
+            </span>
+          </div>
+          <div class="list-group conversation-nav">
+            <a
+              v-for="conversation in conversations.notesConversations"
+              href="#"
+              @click.prevent="conversation.show()"
+              :class="getClasses(conversation)"
+              :data-character="conversation.partner.name"
+              data-bs-touch="false"
+              class="list-group-item list-group-item-action item-private item-notes"
+              :key="conversation.key"
+              @click.middle.prevent.stop="conversation.close()"
+            >
+              <div class="avatar-wrapper" v-if="showAvatars">
+                <img
+                  :src="
+                    characterImage(
+                      conversation.partner.name,
+                      !coreState.settings.horizonMessagePortraitHighQuality
+                    )
+                  "
+                />
+                <span
+                  class="badge text-bg-danger"
+                  v-show="shouldShowNotificationBadge(conversation)"
+                  >{{ conversation.unreadCount }}</span
+                >
+              </div>
+              <div class="name">
+                <span>{{ conversation.partner.name }}</span>
+                <div class="conversation-meta">
+                  <span class="fas fa-envelope notes-icon"></span>
+                  <span
+                    class="badge rounded-pill text-bg-danger"
+                    v-if="!showAvatars"
+                    v-show="shouldShowNotificationBadge(conversation)"
+                    >{{ conversation.unreadCount }}</span
+                  >
+                  <span style="flex: 1"></span>
+                  <span
+                    class="pin pin-toggle fas fa-thumbtack"
+                    :class="{ pinned: conversation.isPinned }"
+                    @click.stop.prevent="
+                      conversation.isPinned = !conversation.isPinned
+                    "
+                    :aria-label="l('chat.pinTab')"
+                  ></span>
+                  <span
+                    class="fas fa-times leave"
+                    @click.stop.prevent="conversation.close()"
+                    :aria-label="l('chat.closeTab')"
+                  ></span>
+                </div>
+              </div>
+            </a>
+          </div>
+        </template>
+
         <div style="clear: both" class="conversationList-header d-flex">
           <span class="flex-grow-1">
             <a href="#" @click.prevent="showChannels()" class="btn btn-link">
@@ -1327,6 +1398,15 @@
 
   .platform-darwin #conversations {
     padding-right: 8px;
+  }
+
+  .notes-section-title {
+    cursor: default;
+  }
+
+  .item-notes .notes-icon {
+    opacity: 0.6;
+    font-size: 0.8em;
   }
 
   .bbcode,

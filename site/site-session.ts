@@ -2,6 +2,7 @@ import _ from 'lodash';
 import log from 'electron-log'; //tslint:disable-line:match-default-export-name
 import throat from 'throat';
 import { NoteChecker } from './note-checker';
+import { NotesApi } from './notes-api';
 
 import request from 'request-promise'; //tslint:disable-line:match-default-export-name
 
@@ -25,6 +26,9 @@ export class SiteSession {
   readonly interfaces: SiteSessionInterfaceCollection = {
     notes: new NoteChecker(this)
   };
+
+  /** Reads and sends F-List notes through this website session. */
+  readonly notes = new NotesApi(this);
 
   private state: 'active' | 'inactive' = 'inactive';
   private account = '';
@@ -55,6 +59,28 @@ export class SiteSession {
       log.error('sitesession.start.error', err);
     }
   }
+
+  hasCredentials(): boolean {
+    return this.account !== '' && this.password !== '';
+  }
+
+  isActive(): boolean {
+    return this.state === 'active';
+  }
+
+  /**
+   * Logs into the website again without restarting the note counter. Used
+   * when a request finds the old website session has expired.
+   */
+  async relogin(): Promise<void> {
+    await this.sessionRelogin(async () => {
+      await this.init();
+      await this.login();
+      this.state = 'active';
+    });
+  }
+
+  private readonly sessionRelogin = throat(1);
 
   async stop(): Promise<void> {
     try {

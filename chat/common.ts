@@ -130,6 +130,7 @@ export class Settings implements ISettings {
   risingComparisonInSearch = true;
 
   risingShowUnreadOfflineCount = true;
+  horizonNotesTabs = true;
   risingShowPortraitNearInput = true;
   risingShowPortraitInMessage = true;
   risingShowHighQualityPortraits = true;

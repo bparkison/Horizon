@@ -214,6 +214,16 @@
           }
         );
 
+        if (core.state.settings.horizonNotesTabs)
+          items.push({
+            label: this.l('user.notes'),
+            iconClass: 'fa fa-fw fa-envelope',
+            onClick: () => {
+              core.conversations.getNotes(this.character!).show();
+              this.close();
+            }
+          });
+
         if (!this.showProfileFirst) {
           items.push({
             label: this.l('user.profile'),

@@ -12,7 +12,10 @@
   >
     <div
       v-if="
-        headerCollapsed && (isPrivate(conversation) || isChannel(conversation))
+        headerCollapsed &&
+        (isPrivate(conversation) ||
+          isChannel(conversation) ||
+          isNotes(conversation))
       "
       class="header header-collapsed"
     >
@@ -65,6 +68,15 @@
               :title="l('conversation.memo')"
             >
               <span class="fas fa-edit"></span>
+            </a>
+            <a
+              href="#"
+              v-if="settings.horizonNotesTabs"
+              @click.prevent="openNotes()"
+              class="btn btn-link"
+              :title="l('notes.open')"
+            >
+              <span class="fas fa-envelope"></span>
             </a>
             <a
               href="#"
@@ -145,6 +157,84 @@
           <div v-show="userMemo">
             <b>{{ l('conversation.memoLabel') }}</b> {{ userMemo }}
           </div>
+        </div>
+      </div>
+    </div>
+    <div
+      style="display: flex"
+      v-else-if="isNotes(conversation)"
+      class="header notes-header"
+    >
+      <img
+        :src="notesPartnerImage"
+        style="
+          height: 60px;
+          width: 60px;
+          margin-right: 10px;
+          object-fit: contain;
+        "
+        v-if="settings.showAvatars"
+      />
+      <div
+        style="
+          flex: 1;
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          user-select: text;
+        "
+      >
+        <div>
+          <user
+            :character="conversation.partner"
+            :match="true"
+            :isMarkerShown="shouldShowMarker"
+          ></user>
+          <span class="notes-badge">
+            <span class="fas fa-envelope"></span> {{ l('notes.label') }}
+          </span>
+          <span class="header-actions">
+            <a
+              href="#"
+              @click.prevent="refreshNotes()"
+              class="btn btn-link"
+              :title="l('notes.refresh')"
+            >
+              <span
+                class="fas fa-rotate"
+                :class="{ 'fa-spin': conversation.loading }"
+              ></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="openPm()"
+              class="btn btn-link"
+              :title="l('notes.openPm')"
+            >
+              <span class="fas fa-comment"></span>
+            </a>
+            <a
+              href="#"
+              @click.prevent="togglePortraits()"
+              class="btn btn-link"
+              :class="{ active: portraitPanelVisible }"
+              :title="l('portraits.panel.toggle')"
+            >
+              <span class="fas fa-image-portrait"></span>
+            </a>
+            <view-mode-indicators></view-mode-indicators>
+            <a
+              href="#"
+              @click.prevent="toggleHeader()"
+              class="btn btn-link"
+              :title="l('conversation.header.collapse')"
+            >
+              <span class="fas fa-chevron-up"></span>
+            </a>
+          </span>
+        </div>
+        <div style="user-select: text">
+          {{ l('status.' + conversation.partner.status) }}
         </div>
       </div>
     </div>
@@ -446,6 +536,36 @@
         </span>
       </template>
     </div>
+    <div v-if="isNotes(conversation)" class="notes-compose-bar">
+      <input
+        type="text"
+        class="form-control form-control-sm notes-subject"
+        v-model="conversation.subject"
+        :maxlength="noteTitleMax"
+        :placeholder="l('notes.subject')"
+        :aria-label="l('notes.subject')"
+      />
+      <span class="notes-send-as-label">{{ l('notes.sendAs') }}</span>
+      <select
+        class="form-select form-select-sm notes-send-as"
+        v-model="conversation.ownName"
+        :aria-label="l('notes.sendAs')"
+      >
+        <option
+          v-if="conversation.ownChoices.indexOf(conversation.ownName) === -1"
+          :value="conversation.ownName"
+        >
+          {{ conversation.ownName }}
+        </option>
+        <option
+          v-for="name in conversation.ownChoices"
+          :key="name"
+          :value="name"
+        >
+          {{ name }}
+        </option>
+      </select>
+    </div>
     <div
       class="composer-resize-handle"
       :title="l('conversation.composer.resize')"
@@ -468,7 +588,9 @@
       ref="textBox"
       style="margin-top: 5px"
       :maxlength="
-        isChannel(conversation) || isPrivate(conversation)
+        isChannel(conversation) ||
+        isPrivate(conversation) ||
+        isNotes(conversation)
           ? conversation.maxMessageLength
           : undefined
       "
@@ -490,6 +612,28 @@
             character: ''
           }).trim()
         }}
+      </span>
+      <span v-if="isNotes(conversation)" class="chat-info-text">
+        <template v-if="conversation.sendCountdown > 0">
+          <span class="fas fa-hourglass-half"></span>&nbsp;{{
+            l('notes.sendingIn', { seconds: conversation.sendCountdown })
+          }}
+        </template>
+        <template v-else-if="conversation.sending">
+          <span class="fas fa-paper-plane"></span>&nbsp;{{ l('notes.sending') }}
+        </template>
+        <template v-else-if="conversation.loading && messages.length === 0">
+          {{ l('notes.loading') }}
+        </template>
+        <template
+          v-else-if="
+            !conversation.loading &&
+            messages.length === 0 &&
+            !conversation.errorText
+          "
+        >
+          {{ l('notes.empty', { character: conversation.partner.name }) }}
+        </template>
       </span>
       <div v-show="conversation.infoText" class="chat-info-text">
         <span
@@ -517,7 +661,11 @@
       <div class="bbcode-editor-controls">
         <div
           class="char-count"
-          v-if="isChannel(conversation) || isPrivate(conversation)"
+          v-if="
+            isChannel(conversation) ||
+            isPrivate(conversation) ||
+            isNotes(conversation)
+          "
           style="margin-right: 5px"
         >
           {{ getByteLength(conversation.enteredText) }} /
@@ -633,6 +781,7 @@
   import { isCommand } from './slash_commands';
   import UserView from './UserView.vue';
   import { portraitState, updatePanelLayout } from './portraits';
+  import { NOTE_TITLE_MAX } from '../site/notes-api';
   import { sidebarLayouts, updateSidebarLayout } from './sidebar-layout';
   import CharacterChannelList from './character/CharacterChannelList.vue';
   import * as _ from 'lodash';
@@ -698,6 +847,8 @@
         adsRequireSetup: false,
         isChannel: Conversation.isChannel,
         isPrivate: Conversation.isPrivate,
+        isNotes: Conversation.isNotes,
+        noteTitleMax: NOTE_TITLE_MAX,
         showNonMatchingAds: true,
         userMemo: '',
         editorMemo: '',
@@ -748,6 +899,11 @@
       },
       characterImage(): string {
         return characterImage(this.conversation.name);
+      },
+      notesPartnerImage(): string {
+        return Conversation.isNotes(this.conversation)
+          ? characterImage(this.conversation.partner.name)
+          : '';
       },
       settings(): Settings {
         return core.state.settings;
@@ -1035,10 +1191,17 @@
             let options: ReadonlyArray<{ character: Character }>;
             options = Conversation.isChannel(this.conversation)
               ? this.conversation.channel.sortedMembers
-              : [
-                  { character: c.character },
-                  { character: core.characters.ownCharacter }
-                ];
+              : Conversation.isNotes(this.conversation)
+                ? [
+                    { character: this.conversation.partner },
+                    {
+                      character: core.characters.get(this.conversation.ownName)
+                    }
+                  ]
+                : [
+                    { character: c.character },
+                    { character: core.characters.ownCharacter }
+                  ];
             this.tabOptions = options
               .filter(x => search.test(x.character.name))
               .map(x => x.character.name);
@@ -1110,6 +1273,12 @@
           return classes;
         }
 
+        if (this.isNotes(this.conversation)) {
+          classes['layout-' + layout] = true;
+          classes['notes-messages'] = true;
+          return classes;
+        }
+
         if (!this.isChannel(this.conversation)) {
           return {};
         }
@@ -1147,6 +1316,17 @@
         (<Logs>this.$refs['logsDialog']).show();
       },
 
+      openNotes(): void {
+        if (this.isPrivate(this.conversation))
+          core.conversations.getNotes(this.conversation.character).show();
+      },
+      openPm(): void {
+        if (this.isNotes(this.conversation))
+          core.conversations.getPrivate(this.conversation.partner).show();
+      },
+      refreshNotes(): void {
+        if (this.isNotes(this.conversation)) void this.conversation.refresh();
+      },
       togglePortraits(): void {
         void updatePanelLayout({ visible: !portraitState.layout.visible });
       },
@@ -1365,6 +1545,31 @@
     }
     .header-more .dropdown-menu {
       min-width: 12rem;
+    }
+    .notes-badge {
+      margin-left: 6px;
+      font-size: 0.8em;
+      opacity: 0.7;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .notes-compose-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      .notes-subject {
+        flex: 1;
+        min-width: 0;
+      }
+      .notes-send-as-label {
+        opacity: 0.7;
+        white-space: nowrap;
+      }
+      .notes-send-as {
+        width: auto;
+        max-width: 40%;
+      }
     }
     .header-collapsed {
       display: flex;

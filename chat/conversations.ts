@@ -6,9 +6,11 @@ import {
   ConversationSettings,
   EventMessage,
   BroadcastMessage,
+  errorToString,
   Message,
   messageToString
 } from './common';
+import { NOTE_MESSAGE_MAX, NOTE_TITLE_MAX } from '../site/notes-api';
 import core, { effectiveList } from './core';
 import { Channel, Character, Conversation as Interfaces } from './interfaces';
 import l, { LocaleKey } from './localize';
@@ -781,6 +783,235 @@ class ChannelConversation
   }
 }
 
+/** Your characters that can send notes, as F-List's "Send as" menu has them. */
+let noteCharacters: { [name: string]: number } | undefined;
+let noteCharactersAccount: string | undefined;
+
+async function getNoteCharacters(): Promise<{ [name: string]: number }> {
+  const account = core.state.generalSettings?.account;
+  if (noteCharacters === undefined || noteCharactersAccount !== account) {
+    noteCharacters = await core.siteSession.notes.ownCharacters();
+    noteCharactersAccount = account;
+  }
+  return noteCharacters;
+}
+
+const NOTES_REFRESH_INTERVAL_IN_MS = 3 * 60 * 1000;
+
+function noteReplySubject(title: string): string {
+  const base = title.trim();
+  if (base === '') return '';
+  return (/^re:/i.test(base) ? base : `re:${base}`).substring(
+    0,
+    NOTE_TITLE_MAX
+  );
+}
+
+class NotesConversation
+  extends Conversation
+  implements Interfaces.NotesConversation
+{
+  readonly isNotes = true;
+  readonly name: string;
+  readonly context = CommandContext.Private;
+  readonly maxMessageLength = NOTE_MESSAGE_MAX;
+  enteredText = '';
+  subject = '';
+  ownName = '';
+  ownChoices: string[] = [];
+  loading = false;
+  sending = false;
+  sendCountdown = 0;
+  private loaded = false;
+  private knownIds: { [id: number]: true } = {};
+  private lastTitle = '';
+  private subjectTouchedFor = '';
+  private refreshTimer: ReturnType<typeof setInterval>;
+  private countdownTimer: ReturnType<typeof setInterval> | undefined;
+  private refreshing: Promise<void> | undefined;
+
+  constructor(readonly partner: Character) {
+    super(
+      `notes:${partner.name.toLowerCase()}`,
+      (state.pinned.notes || []).indexOf(partner.name) !== -1
+    );
+    this.name = l('notes.tabName', { character: partner.name });
+    this.ownName = core.characters.ownCharacter.name;
+    initConversationCache.call(this);
+    this.refreshTimer = setInterval(() => {
+      if (state.selectedConversation === this && core.connection.isOpen)
+        void this.refresh();
+    }, NOTES_REFRESH_INTERVAL_IN_MS);
+  }
+
+  async addMessage(message: Interfaces.Message): Promise<void> {
+    this.safeAddMessage(message);
+  }
+
+  /** Loads the notes from F-List again. */
+  refresh(): Promise<void> {
+    if (this.refreshing) return this.refreshing;
+    this.refreshing = this.doRefresh().finally(() => {
+      this.refreshing = undefined;
+    });
+    return this.refreshing;
+  }
+
+  private async doRefresh(): Promise<void> {
+    if (!core.siteSession.hasCredentials()) {
+      this.errorText = l('notes.needsLogin');
+      return;
+    }
+    this.loading = true;
+    try {
+      const [notes, characters] = await Promise.all([
+        core.siteSession.notes.conversationWith(this.partner.name),
+        getNoteCharacters().catch(() => ({}) as { [name: string]: number })
+      ]);
+      this.ownChoices = Object.keys(characters);
+
+      let fresh = 0;
+      const messages = notes.map(note => {
+        if (
+          this.loaded &&
+          this.knownIds[note.id] === undefined &&
+          note.sourceName.toLowerCase() === this.partner.name.toLowerCase()
+        )
+          fresh++;
+        this.knownIds[note.id] = true;
+        const title = note.title.trim();
+        const text =
+          title === '' ? note.message : `[b]${title}[/b]\n${note.message}`;
+        return new Message(
+          MessageType.Message,
+          core.characters.get(note.sourceName),
+          text,
+          note.time
+        );
+      });
+
+      this.allMessages = messages;
+      this.reportMessages.splice(0, this.reportMessages.length);
+      this.messages = this.allMessages.slice(-this.maxMessages);
+
+      const last = notes[notes.length - 1];
+      if (last !== undefined) {
+        // Reply as whichever of your characters this partner last wrote with.
+        if (!this.loaded) {
+          const own =
+            last.sourceName.toLowerCase() === this.partner.name.toLowerCase()
+              ? last.destName
+              : last.sourceName;
+          if (this.ownChoices.length === 0 || this.ownChoices.includes(own))
+            this.ownName = own;
+        }
+        if (this.lastTitle !== last.title) {
+          this.lastTitle = last.title;
+          // Don't overwrite a subject you typed yourself.
+          if (this.subject === '' || this.subject === this.subjectTouchedFor) {
+            this.subject = noteReplySubject(last.title);
+            this.subjectTouchedFor = this.subject;
+          }
+        }
+      }
+
+      if (
+        fresh > 0 &&
+        (this !== state.selectedConversation || !state.windowFocused)
+      ) {
+        this.unread = Interfaces.UnreadState.Mention;
+        this.unreadCount += fresh;
+      }
+      this.loaded = true;
+      this.errorText = '';
+    } catch (e) {
+      this.errorText = l('notes.loadFailed', { error: errorToString(e) });
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  async send(): Promise<void> {
+    // Everything typed here is the note itself; chat commands don't apply.
+    if (this.enteredText.trim().length === 0 || this.sending) return;
+    await this.doSend();
+  }
+
+  protected async doSend(): Promise<void> {
+    const message = this.enteredText;
+    const subject =
+      this.subject.trim().substring(0, NOTE_TITLE_MAX) || l('notes.noSubject');
+    this.sending = true;
+    this.errorText = '';
+    try {
+      const characters = await getNoteCharacters();
+      const sourceId = characters[this.ownName];
+      if (sourceId === undefined)
+        throw new Error(
+          l('notes.unknownCharacter', { character: this.ownName })
+        );
+      await core.siteSession.notes.send(
+        subject,
+        message,
+        this.partner.name,
+        sourceId,
+        wait => this.startCountdown(wait)
+      );
+      this.stopCountdown();
+      if (this.enteredText === message) this.clearText();
+      core.cache.deregisterConversationDraft(this.key);
+      this.subjectTouchedFor = '';
+      this.subject = '';
+      this.lastTitle = '';
+      await this.refresh();
+      this.markRead();
+    } catch (e) {
+      this.stopCountdown();
+      this.errorText = l('notes.sendFailed', { error: errorToString(e) });
+    } finally {
+      this.sending = false;
+    }
+  }
+
+  private startCountdown(ms: number): void {
+    this.stopCountdown();
+    const end = Date.now() + ms;
+    this.sendCountdown = Math.ceil(ms / 1000);
+    this.countdownTimer = setInterval(() => {
+      this.sendCountdown = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      if (this.sendCountdown === 0) this.stopCountdown();
+    }, 250);
+  }
+
+  private stopCountdown(): void {
+    if (this.countdownTimer !== undefined) clearInterval(this.countdownTimer);
+    this.countdownTimer = undefined;
+    this.sendCountdown = 0;
+  }
+
+  /** Stops timers without touching saved state (used on reconnect). */
+  dispose(): void {
+    clearInterval(this.refreshTimer);
+    clearInterval(this.cacheInterval);
+    this.stopCountdown();
+  }
+
+  close(): void {
+    state.notesConversations.splice(state.notesConversations.indexOf(this), 1);
+    delete state.notesMap[this.partner.name.toLowerCase()];
+    this.dispose();
+    void state.savePinned();
+    if (state.selectedConversation === this) state.show(state.consoleTab);
+    state.removeFromNavigationHistory(this);
+  }
+
+  async sort(newIndex: number): Promise<void> {
+    state.notesConversations.splice(state.notesConversations.indexOf(this), 1);
+    state.notesConversations.splice(newIndex, 0, this);
+    return state.savePinned();
+  }
+}
+
 class ConsoleConversation extends Conversation {
   readonly context = CommandContext.Console;
   readonly name = l('chat.consoleTab');
@@ -814,13 +1045,15 @@ class State implements Interfaces.State {
   privateConversations: PrivateConversation[] = [];
   channelConversations: ChannelConversation[] = [];
   privateMap: { [key: string]: PrivateConversation | undefined } = emptyMap();
+  notesConversations: NotesConversation[] = [];
+  notesMap: { [key: string]: NotesConversation | undefined } = emptyMap();
   channelMap: { [key: string]: ChannelConversation | undefined } = emptyMap();
   consoleTab!: ConsoleConversation;
   selectedConversation: Conversation = this.consoleTab;
   lastConversation: Conversation = this.selectedConversation;
   recent: Interfaces.RecentPrivateConversation[] = [];
   recentChannels: Interfaces.RecentChannelConversation[] = [];
-  pinned!: { channels: string[]; private: string[] };
+  pinned!: { channels: string[]; private: string[]; notes?: string[] };
   settings!: { [key: string]: Interfaces.Settings };
   modes!: { [key: string]: Channel.Mode | undefined };
   channelGroups: Interfaces.ChannelGroup[] = [];
@@ -845,7 +1078,11 @@ class State implements Interfaces.State {
         (sum, item) => sum + item.unreadCount,
         0
       ) +
-      this.channelConversations.reduce((sum, item) => sum + item.unreadCount, 0)
+      this.channelConversations.reduce(
+        (sum, item) => sum + item.unreadCount,
+        0
+      ) +
+      this.notesConversations.reduce((sum, item) => sum + item.unreadCount, 0)
     );
   }
 
@@ -875,9 +1112,29 @@ class State implements Interfaces.State {
     return conv;
   }
 
+  getNotes(character: Character): NotesConversation;
+  getNotes(
+    character: Character,
+    noCreate: boolean
+  ): NotesConversation | undefined;
+  getNotes(
+    character: Character,
+    noCreate: boolean = false
+  ): NotesConversation | undefined {
+    const key = character.name.toLowerCase();
+    let conv = this.notesMap[key];
+    if (conv !== undefined || noCreate) return conv;
+    conv = new NotesConversation(character);
+    this.notesConversations.push(conv);
+    this.notesMap[key] = conv;
+    void conv.refresh();
+    return conv;
+  }
+
   byKey(key: string): Conversation | undefined {
     if (key === '_') return this.consoleTab;
     key = key.toLowerCase();
+    if (key.startsWith('notes:')) return this.notesMap[key.substr(6)];
     return key[0] === '#'
       ? this.channelMap[key.substr(1)]
       : this.privateMap[key];
@@ -942,6 +1199,9 @@ class State implements Interfaces.State {
     this.pinned.private = this.privateConversations
       .filter(x => x.isPinned)
       .map(x => x.name);
+    this.pinned.notes = this.notesConversations
+      .filter(x => x.isPinned)
+      .map(x => x.partner.name);
     await core.settingsStore.set('pinned', this.pinned);
   }
 
@@ -1089,6 +1349,9 @@ class State implements Interfaces.State {
     for (const conversation of this.privateConversations)
       conversation._isPinned =
         this.pinned.private.indexOf(conversation.name) !== -1;
+    for (const conversation of this.notesConversations)
+      conversation._isPinned =
+        (this.pinned.notes || []).indexOf(conversation.partner.name) !== -1;
     this.recent = (await core.settingsStore.get('recent')) || [];
     this.recentChannels =
       (await core.settingsStore.get('recentChannels')) || [];
@@ -1359,6 +1622,9 @@ export default function (this: any): Interfaces.State {
       state.consoleTab = new ConsoleConversation();
       state.privateConversations = [];
       state.privateMap = emptyMap();
+      for (const conv of state.notesConversations) conv.dispose();
+      state.notesConversations = [];
+      state.notesMap = emptyMap();
     } else state.consoleTab.unread = Interfaces.UnreadState.None;
     state.selectedConversation = state.consoleTab;
     EventBus.$emit('select-conversation', {
@@ -1372,6 +1638,9 @@ export default function (this: any): Interfaces.State {
     if (isReconnect) return;
     for (const item of state.pinned.private)
       state.getPrivate(core.characters.get(item));
+    if (core.state.settings.horizonNotesTabs)
+      for (const item of state.pinned.notes || [])
+        state.getNotes(core.characters.get(item));
     queuedJoin(state.pinned.channels.slice());
     // Arm the settle timer; it restarts on every join (see the join handler
     // below) and only fires once joins have stopped arriving, then prunes any
@@ -1840,6 +2109,16 @@ export default function (this: any): Interfaces.State {
     } else if (data.type === 'note') {
       // tslint:disable-next-line:no-unsafe-any
       core.siteSession.interfaces.notes.incrementNotes();
+      if (core.state.settings.horizonNotesTabs) {
+        // Open (or update) the notes tab with this character.
+        const notesTab = state.getNotes(core.characters.get(data.sender), true);
+        if (notesTab !== undefined) void notesTab.refresh();
+        else {
+          const created = state.getNotes(core.characters.get(data.sender));
+          created.unread = Interfaces.UnreadState.Mention;
+          created.unreadCount++;
+        }
+      }
       text = l('events.rtb_note', {
         character: `[user]${data.sender}[/user]`,
         link: `[url=${url}view_note.php?note_id=${data.id}]${data.subject}[/url]`

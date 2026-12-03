@@ -80,7 +80,8 @@ export default Vue.extend({
     const portraitsInPanel =
       this.channel === undefined &&
       portraitState.layout.visible &&
-      Conversation.isPrivate(core.conversations.selectedConversation);
+      (Conversation.isPrivate(core.conversations.selectedConversation) ||
+        Conversation.isNotes(core.conversations.selectedConversation));
     const portraitsInMessage =
       !!core.connection.character &&
       core.state.settings.risingShowPortraitInMessage &&

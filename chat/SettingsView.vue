@@ -1437,6 +1437,17 @@
                 $set(characterOverrides, 'risingShowUnreadOfflineCount', $event)
               "
             />
+            <settings-override
+              :label="l('settings.horizonNotesTabs')"
+              :globalValue="settings.horizonNotesTabs"
+              :overrideValue="characterOverrides.horizonNotesTabs"
+              :usingGlobal="isUsingGlobal()"
+              name="horizonNotesTabs"
+              @update:globalValue="settings.horizonNotesTabs = $event"
+              @update:overrideValue="
+                $set(characterOverrides, 'horizonNotesTabs', $event)
+              "
+            />
 
             <settings-override
               :label="l('settings.colorBookmarks')"
