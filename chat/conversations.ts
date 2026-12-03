@@ -2130,7 +2130,13 @@ export default function (this: any): Interfaces.State {
     } else if (data.type === 'note') {
       // tslint:disable-next-line:no-unsafe-any
       core.siteSession.interfaces.notes.incrementNotes();
-      if (core.state.settings.horizonNotesTabs) {
+      // F-List tells every chat window on the account about a note, with
+      // only the sender's name. Skip the window of the character who sent it.
+      if (
+        core.state.settings.horizonNotesTabs &&
+        data.sender.toLowerCase() !==
+          core.characters.ownCharacter.name.toLowerCase()
+      ) {
         // Open (or update) the notes tab with this character.
         const notesTab = state.getNotes(core.characters.get(data.sender), true);
         if (notesTab !== undefined) void notesTab.refresh();
