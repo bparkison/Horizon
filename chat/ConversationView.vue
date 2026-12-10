@@ -476,22 +476,6 @@
       :characterName="ownName"
       :type="'big'"
     >
-      <span
-        v-if="isPrivate(conversation) && conversation.typingStatus !== 'clear'"
-        class="chat-info-text"
-      >
-        <user
-          :character="conversation.character"
-          :match="false"
-          :bookmark="false"
-          :isMarkerShown="shouldShowMarker"
-        ></user
-        >&nbsp;{{
-          l('chat.typing.' + conversation.typingStatus, {
-            character: ''
-          }).trim()
-        }}
-      </span>
       <div v-show="conversation.infoText" class="chat-info-text">
         <span
           class="fa fa-times"
@@ -813,9 +797,6 @@
       },
       'conversation.infoText'(newValue: string, oldValue: string): void {
         if (oldValue.length === 0 && newValue.length > 0) this.keepScroll();
-      },
-      'conversation.typingStatus'(str: string, oldValue: string): void {
-        if (oldValue === 'clear') this.keepScroll();
       }
     },
     async beforeMount(): Promise<void> {
