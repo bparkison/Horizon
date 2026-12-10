@@ -521,6 +521,19 @@ body.horizon-incognito {
   color: $text-muted;
 }
 
+// quoted dialogue in PMs (chat/dialogue_color.ts): warm amber, darker on light
+// themes. ConversationView sets the two variables from the colours you pick.
+$dialogue-default: #e8a04e;
+@if color.lightness($body-bg) > 50% {
+  $dialogue-default: #a3550c;
+}
+.message-dialogue {
+  color: var(--dialogue-color-partner, #{$dialogue-default});
+}
+.message-own .message-dialogue {
+  color: var(--dialogue-color-own, #{$dialogue-default});
+}
+
 // search-term highlighting, shared by the log viewer and in-chat find
 .message-search-highlight {
   background-color: rgba(var(--bs-warning-rgb, 255, 193, 7), 0.45);

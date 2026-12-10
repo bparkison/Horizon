@@ -151,6 +151,8 @@ export class Settings implements ISettings {
 
   chatLayoutMode: 'classic' | 'modern' = 'classic';
   messageGrouping = true;
+  pmDialogueColor = true;
+  pmDialogueColorOwn = '';
   forceQuickConvoList = false;
 
   horizonCacheDraftMessages = true;
@@ -250,6 +252,7 @@ export class ConversationSettings implements Conversation.Settings {
   horizonHighlightUsers: string[] = [];
   logMessages = Conversation.Setting.Default;
   muted = false;
+  dialogueColor = '';
 }
 
 /**

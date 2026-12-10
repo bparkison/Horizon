@@ -1730,6 +1730,19 @@
             />
 
             <settings-override
+              :label="l('settings.pmDialogueColor')"
+              :description="l('settings.pmDialogueColor.description')"
+              :globalValue="settings.pmDialogueColor"
+              :overrideValue="characterOverrides.pmDialogueColor"
+              :usingGlobal="isUsingGlobal()"
+              name="pmDialogueColor"
+              @update:globalValue="settings.pmDialogueColor = $event"
+              @update:overrideValue="
+                $set(characterOverrides, 'pmDialogueColor', $event)
+              "
+            />
+
+            <settings-override
               :label="l('settings.messageSeparators')"
               :globalValue="settings.messageSeparators"
               :overrideValue="characterOverrides.messageSeparators"
@@ -1848,6 +1861,38 @@
                 $set(characterOverrides, 'horizonChangeOfflineColor', $event)
               "
             />
+
+            <div class="mb-3">
+              <div class="d-flex p-2 justify-content-between align-items-start">
+                <div class="w-100">
+                  <label class="control-label" for="pmDialogueColorOwn">{{
+                    l('settings.pmDialogueColorOwn')
+                  }}</label>
+                  <div class="form-text text-muted w-75">
+                    {{ l('settings.pmDialogueColorOwn.description') }}
+                  </div>
+                </div>
+                <settings-color
+                  v-if="isUsingGlobal()"
+                  name="pmDialogueColorOwn"
+                  :value="settings.pmDialogueColorOwn"
+                  :fallback="themeDialogueColor"
+                  :unsetLabel="l('settings.dialogueColor.themeDefault')"
+                  :resetLabel="l('settings.dialogueColor.reset')"
+                  resetTo=""
+                  @input="settings.pmDialogueColorOwn = $event || ''"
+                />
+                <settings-color
+                  v-else
+                  name="pmDialogueColorOwn"
+                  :value="characterOverrides.pmDialogueColorOwn"
+                  :fallback="settings.pmDialogueColorOwn || themeDialogueColor"
+                  :unsetLabel="l('settings.override.useGlobal')"
+                  :resetLabel="l('settings.dialogueColor.useGlobal')"
+                  @input="setCharacterDialogueColor($event)"
+                />
+              </div>
+            </div>
           </div>
 
           <div v-show="selectedTab === 'notifications.behavior'">
@@ -2532,6 +2577,8 @@
   import { BBCodeView } from '../bbcode/view';
   import FilterableSelect from '../components/FilterableSelect.vue';
   import SettingsOverride from '../components/settings/SettingsOverride.vue';
+  import SettingsColor from '../components/settings/SettingsColor.vue';
+  import { themeDialogueColor as readThemeDialogueColor } from './dialogue_color';
   import SettingsNumber from '../components/settings/SettingsNumber.vue';
   import SettingsArray from '../components/settings/SettingsArray.vue';
   import SettingsCheckbox from '../components/settings/SettingsCheckbox.vue';
@@ -2583,12 +2630,14 @@
       'user-view': UserView,
       'virtual-list': VirtualList,
       'settings-override': SettingsOverride,
+      'settings-color': SettingsColor,
       'settings-number': SettingsNumber,
       'settings-array': SettingsArray,
       'settings-checkbox': SettingsCheckbox,
       'settings-select-override': SettingsSelectOverride
     },
     async mounted(): Promise<void> {
+      this.themeDialogueColor = readThemeDialogueColor();
       this.availableThemes = fs
         .readdirSync(path.join(__dirname, 'themes'))
         .filter(x => x.substr(-4) === '.css')
@@ -2613,6 +2662,7 @@
         l,
         availableImports: [] as ReadonlyArray<string>,
         selectedTab: 'app.general',
+        themeDialogueColor: '#e8a04e',
         settingsMode: '0',
         importCharacter: '',
         characterOverrides: {} as PartialSettings,
@@ -2752,6 +2802,11 @@
           this.settings.chatLayoutMode = value;
         }
       },
+      setCharacterDialogueColor(value: string | undefined): void {
+        if (value === undefined || value === '')
+          this.$delete(this.characterOverrides, 'pmDialogueColorOwn');
+        else this.$set(this.characterOverrides, 'pmDialogueColorOwn', value);
+      },
       setCharacterChatLayoutMode(value: string | undefined): void {
         if (value === undefined) {
           this.$delete(this.characterOverrides, 'chatLayoutMode');
@@ -2770,6 +2825,7 @@
         }
       },
       async load(): Promise<void> {
+        this.themeDialogueColor = readThemeDialogueColor();
         const globalSettings = core.state.globalSettings as any;
         const defaultSettings = new DefaultSettings();
 

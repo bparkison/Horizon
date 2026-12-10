@@ -406,6 +406,7 @@
     <div
       class="border-top messages hidden-scrollbar"
       :class="getMessageWrapperClasses()"
+      :style="dialogueColorStyle"
       ref="messages"
       @scroll="onMessagesScroll"
       style="flex: 1; overflow: auto; margin-top: 2px"
@@ -561,7 +562,11 @@
       </div>
     </bbcode-editor>
     <command-help ref="helpDialog"></command-help>
-    <settings ref="settingsDialog" :conversation="conversation"></settings>
+    <settings
+      ref="settingsDialog"
+      :conversation="conversation"
+      @saved="settingsVersion++"
+    ></settings>
     <adSettings
       ref="adSettingsDialog"
       :conversation="conversation"
@@ -704,10 +709,23 @@
         memoManager: undefined as MemoManager | undefined,
         ownName: undefined as Character | undefined,
         configUpdateHook: undefined as any,
-        memoUpdateHook: undefined as any
+        memoUpdateHook: undefined as any,
+        // bumped when the tab settings dialog saves, as those aren't reactive
+        settingsVersion: 0
       };
     },
     computed: {
+      // PM dialogue colours, read by .message-dialogue in scss/_chat.scss
+      dialogueColorStyle(): Record<string, string> {
+        void this.settingsVersion;
+        if (!Conversation.isPrivate(this.conversation)) return {};
+        const style: Record<string, string> = {};
+        const own = core.state.settings.pmDialogueColorOwn;
+        const partner = this.conversation.settings.dialogueColor;
+        if (own) style['--dialogue-color-own'] = own;
+        if (partner) style['--dialogue-color-partner'] = partner;
+        return style;
+      },
       portraitPanelVisible(): boolean {
         return portraitState.layout.visible;
       },
