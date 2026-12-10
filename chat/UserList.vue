@@ -370,7 +370,13 @@
           'away',
           'busy'
         ] as string[],
-        selectedStatuses: [] as string[],
+        selectedStatuses: (core &&
+        core.state &&
+        (core.state.settings as any) &&
+        (core.state.settings as any).horizonPersistentMemberFilters &&
+        Array.isArray((core.state.settings as any).horizonSavedStatusFilters)
+          ? (core.state.settings as any).horizonSavedStatusFilters.slice()
+          : []) as string[],
         l: l,
         sorter: (x: Character, y: Character) =>
           x.name.toLocaleLowerCase() < y.name.toLocaleLowerCase()
@@ -696,21 +702,24 @@
         () => this.genderFilters.slice(),
         (val: any) => {
           if ((core.state.settings as any).horizonPersistentMemberFilters) {
-            core.state.settings = {
-              ...(core.state.settings as any),
-              horizonSavedGenderFilters: val
-            } as any;
+            this.saveMemberFilterSetting({ horizonSavedGenderFilters: val });
           }
         },
         { deep: true }
       );
 
+      this.$watch(
+        () => this.selectedStatuses.slice(),
+        (val: any) => {
+          if ((core.state.settings as any).horizonPersistentMemberFilters) {
+            this.saveMemberFilterSetting({ horizonSavedStatusFilters: val });
+          }
+        }
+      );
+
       this.$watch('sortType', (val: any) => {
         if ((core.state.settings as any).horizonPersistentMemberFilters) {
-          core.state.settings = {
-            ...(core.state.settings as any),
-            horizonSavedMembersSort: val
-          } as any;
+          this.saveMemberFilterSetting({ horizonSavedMembersSort: val });
         }
       });
 
@@ -800,10 +809,9 @@
 
       toggleAutoGenderFilter(): void {
         this.autoGenderFilterEnabled = !this.autoGenderFilterEnabled;
-        core.state.settings = {
-          ...(core.state.settings as any),
+        this.saveMemberFilterSetting({
           horizonAutoGenderFilter: this.autoGenderFilterEnabled
-        } as any;
+        });
         if (this.autoGenderFilterEnabled) {
           this.applyOrientationAutoFilter();
         }
@@ -812,10 +820,7 @@
       onManualGenderChange(): void {
         if (this.autoGenderFilterEnabled) {
           this.autoGenderFilterEnabled = false;
-          core.state.settings = {
-            ...(core.state.settings as any),
-            horizonAutoGenderFilter: false
-          } as any;
+          this.saveMemberFilterSetting({ horizonAutoGenderFilter: false });
         }
       },
 
@@ -938,12 +943,19 @@
         return visible;
       },
 
+      // Writing core.state.settings directly only swaps the in-memory object and
+      // re-saves the character overrides without the new value, so nothing ever
+      // reached disk. Store these in the character's own settings instead.
+      saveMemberFilterSetting(patch: Record<string, unknown>): void {
+        core.state.characterSettings = {
+          ...core.state.characterSettings,
+          ...patch
+        } as any;
+      },
+
       resetFilters(): void {
         this.autoGenderFilterEnabled = false;
-        core.state.settings = {
-          ...(core.state.settings as any),
-          horizonAutoGenderFilter: false
-        } as any;
+        this.saveMemberFilterSetting({ horizonAutoGenderFilter: false });
 
         this.genderFilters = [];
         this.selectedStatuses = [];

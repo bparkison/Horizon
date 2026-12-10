@@ -140,6 +140,7 @@ export class Settings implements ISettings {
   horizonAutoGenderFilter = false;
   horizonSavedGenderFilters: string[] = [];
   horizonSavedMembersSort: AvailableSort = 'status';
+  horizonSavedStatusFilters: string[] = [];
   horizonPersistentMemberFilters = false;
   horizonGenderMarkerOrigColor = false;
   horizonVanillaGenderColors = false;
