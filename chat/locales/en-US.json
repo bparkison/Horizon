@@ -872,7 +872,7 @@
   "settings.highlightUsers.conversation": "Notify when the following characters send a message",
   "settings.highlightWords": "Custom highlight notify words",
   "settings.horizon.persistentMemberFilters": "Persistent Filters",
-  "settings.horizon.persistentMemberFilters.help": "When enabled, channel member filters (gender and member sort) will be saved per-character and restored when you sign in as that character.",
+  "settings.horizon.persistentMemberFilters.help": "When enabled, channel member filters (gender, status and member sort) will be saved per-character and restored when you sign in as that character.",
   "settings.horizonCacheDraftMessages": "Automatically save and restore in-progress messages while using Horizon (change requires new tab)",
   "settings.horizonDraftMessages": "Draft Messages",
   "settings.horizonForceAsciiProfiles": "Standardize profile fonts",

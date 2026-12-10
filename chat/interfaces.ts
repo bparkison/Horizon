@@ -393,6 +393,7 @@ export namespace Settings {
     readonly horizonAutoGenderFilter: boolean;
     readonly horizonSavedGenderFilters: ReadonlyArray<string>;
     readonly horizonSavedMembersSort: AvailableSort;
+    readonly horizonSavedStatusFilters: ReadonlyArray<string>;
     readonly horizonPersistentMemberFilters: boolean;
     readonly horizonGenderMarkerOrigColor: boolean;
     readonly horizonChangeOfflineColor: boolean;
