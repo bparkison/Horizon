@@ -372,6 +372,7 @@ function setGeneralSettings(value: GeneralSettings): void {
     path.join(settingsDir, 'settings'),
     JSON.stringify({
       ...value,
+      account: value.saveLogin === false ? '' : value.account,
       logDirectory: toStoredLogDirectory(value.logDirectory)
     })
   );
@@ -498,9 +499,10 @@ function maybeShowUpdatePrompt(
 async function checkForGitRelease(
   semVer: string,
   releaseUrl: string,
-  updateMode: 'auto' | 'manual'
+  updateMode: 'auto' | 'manual',
+  manual: boolean = false
 ): Promise<boolean> {
-  if (!settings.updateCheck) {
+  if (!settings.updateCheck && !manual) {
     return false;
   }
   try {
@@ -545,8 +547,10 @@ async function checkForGitRelease(
   return false;
 }
 
-async function runAutoUpdateCheck(): Promise<UpdateCheckResult | null> {
-  if (!settings.updateCheck) return null;
+async function runAutoUpdateCheck(
+  manual: boolean = false
+): Promise<UpdateCheckResult | null> {
+  if (!settings.updateCheck && !manual) return null;
   try {
     autoUpdater.allowPrerelease = settings.beta;
     return await autoUpdater.checkForUpdates();
@@ -1006,8 +1010,6 @@ async function onReady(): Promise<void> {
     return;
   }
 
-  let hasCompletedUpgrades = false;
-
   const logLevel = process.env.NODE_ENV === 'production' ? 'info' : 'silly';
 
   log.transports.file.level = settings.risingSystemLogLevel || logLevel;
@@ -1425,7 +1427,7 @@ async function onReady(): Promise<void> {
             label: l('action.checkForUpdates'),
             click: (_m: electron.MenuItem, w: electron.BrowserWindow) => {
               if (supportsAutoUpdates()) {
-                runAutoUpdateCheck().then(result => {
+                runAutoUpdateCheck(true).then(result => {
                   if (result && result.isUpdateAvailable) {
                     log.info('autoUpdater.manualCheck.success', result);
                   } else {
@@ -1441,7 +1443,8 @@ async function onReady(): Promise<void> {
                 void checkForGitRelease(
                   `v${app.getVersion()}`,
                   releasesUrl,
-                  'manual'
+                  'manual',
+                  true
                 ).then(result => {
                   if (result) {
                     log.info('gitRelease.manualCheck.success', result);
@@ -1456,22 +1459,21 @@ async function onReady(): Promise<void> {
                 });
               }
             },
-            disabled: process.env.NODE_ENV !== 'production',
+            enabled: isProductionMode(),
             id: 'checkForUpdates'
           },
           { type: 'separator' },
           {
             label: l('action.newWindow'),
             click: () => {
-              if (hasCompletedUpgrades)
-                browserWindows.createMainWindow(settings, 'none', baseDir);
+              browserWindows.createMainWindow(settings, 'none', baseDir);
             },
             accelerator: 'CmdOrCtrl+n'
           },
           {
             label: l('action.newTab'),
             click: (_m: electron.MenuItem, w: electron.BrowserWindow) => {
-              if (hasCompletedUpgrades) browserWindows.openTab(w);
+              browserWindows.openTab(w);
             },
             id: 'newTab',
             accelerator: 'CmdOrCtrl+Shift+T'
@@ -1699,7 +1701,14 @@ async function onReady(): Promise<void> {
 
   electron.ipcMain.on(
     'save-login',
-    (_event: IpcMainEvent, account: string, host: string, proxy: string) => {
+    (
+      _event: IpcMainEvent,
+      account: string,
+      host: string,
+      proxy: string,
+      saveLogin?: boolean
+    ) => {
+      if (saveLogin !== undefined) settings.saveLogin = saveLogin;
       settings.account = account;
       settings.host = host;
       settings.proxy = proxy;
@@ -1836,13 +1845,6 @@ async function onReady(): Promise<void> {
   electron.ipcMain.on('request-send-ad', (event: IpcMainEvent, adId: string) =>
     adCoordinator.processAdRequest(event, adId)
   );
-
-  electron.ipcMain.on('rising-upgrade-complete', () => {
-    // console.log('RISING COMPLETE SHARE');
-    hasCompletedUpgrades = true;
-    for (const w of electron.webContents.getAllWebContents())
-      w.send('rising-upgrade-complete');
-  });
 
   electron.ipcMain.on('update-zoom', (_e, zl: number) => {
     // log.info('MENU ZOOM UPDATE', zoomLevel);

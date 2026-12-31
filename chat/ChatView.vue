@@ -239,7 +239,7 @@
                 <span
                   class="pin pin-toggle fas fa-thumbtack"
                   :class="{ pinned: conversation.isPinned }"
-                  @click="conversation.isPinned = !conversation.isPinned"
+                  @click.stop="conversation.isPinned = !conversation.isPinned"
                   :aria-label="l('chat.pinTab')"
                 ></span>
                 <span
@@ -345,7 +345,7 @@
               ></span>
               <span
                 class="pin pin-toggle fas fa-thumbtack"
-                @click="pinConversation(conversation)"
+                @click.stop="pinConversation(conversation)"
                 :aria-label="l('chat.pin')"
               ></span>
               <span
@@ -1594,6 +1594,10 @@
       }
 
       .expander {
+        display: none;
+      }
+
+      > .modal-backdrop {
         display: none;
       }
     }

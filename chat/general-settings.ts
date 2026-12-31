@@ -13,6 +13,7 @@ export type ColorblindMode =
 
 export interface GeneralSettings {
   account: string;
+  saveLogin?: boolean;
   closeToTray: boolean;
   profileViewer: boolean;
   profileViewerGalleryType: ProfileViewerGalleryType;
@@ -38,6 +39,7 @@ export interface GeneralSettings {
   hwAcceleration: boolean;
   reducedMotion: boolean;
   horizonHighContrast: boolean;
+  horizonHighContrastMatcher: boolean;
   horizonColorblindMode: ColorblindMode;
   risingCacheExpiryDays: number;
   horizonCacheMemoryCount: number;

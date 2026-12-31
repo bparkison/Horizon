@@ -502,6 +502,7 @@
       <div class="bbcode-editor-controls">
         <div
           class="char-count"
+          :class="conversation.enteredText.length > 0 ? 'entered' : ''"
           v-if="isChannel(conversation) || isPrivate(conversation)"
           style="margin-right: 5px"
         >
@@ -723,7 +724,10 @@
         return core.conversations.selectedConversation;
       },
       shouldShowMarker(): boolean {
-        return core.state.settings.horizonShowGenderMarker;
+        return (
+          core.state.settings.horizonShowGenderMarker ||
+          core.state.generalSettings?.horizonColorblindMode === 'achromatopsia'
+        );
       },
       messages(): ReadonlyArray<
         Conversation.Message | Conversation.SFCMessage
@@ -1308,6 +1312,11 @@
       },
 
       refreshMemo(event: { character: string; memo: CharacterMemo }): void {
+        if (
+          !this.isPrivate(this.conversation) ||
+          this.conversation.name.toLowerCase() !== event.character.toLowerCase()
+        )
+          return;
         this.userMemo = event.memo.memo;
       },
 
@@ -1596,7 +1605,7 @@
       font-size: 75%;
       padding-right: 2px;
       padding-left: 1px;
-      opacity: 0.9;
+      opacity: var(--horizon-muted-opacity, 0.9);
       display: inline-block;
     }
 
@@ -1622,7 +1631,7 @@
 
         .bbcode {
           filter: grayscale(0.25);
-          opacity: 0.77;
+          opacity: var(--horizon-muted-opacity, 0.77);
         }
       }
 
@@ -1638,7 +1647,7 @@
         .message-time,
         .message-pre,
         .message-post {
-          opacity: 0.6;
+          opacity: var(--horizon-muted-opacity, 0.6);
         }
       }
 
@@ -1655,7 +1664,7 @@
         .message-time,
         .message-pre,
         .message-post {
-          opacity: 0.55;
+          opacity: var(--horizon-muted-opacity, 0.55);
         }
       }
 
@@ -1671,7 +1680,7 @@
         .message-time,
         .message-pre,
         .message-post {
-          opacity: 0.3;
+          opacity: var(--horizon-muted-opacity, 0.3);
         }
       }
     }
