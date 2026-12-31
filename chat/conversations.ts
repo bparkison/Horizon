@@ -731,18 +731,19 @@ class ChannelConversation
     );
   }
 
-  async sendAd(text: string): Promise<void> {
-    if (text.length < 1) return;
+  async sendAd(text: string, signal?: AbortSignal): Promise<void> {
+    if (text.length < 1 || signal?.aborted) return;
 
     const initTime = Date.now();
 
     await Conversation.conversationThroat(async () => {
+      if (signal?.aborted) return;
       const throatTime = Date.now();
 
-      await Promise.all([
-        await Conversation.testPostDelay(),
-        await core.adCoordinator.requestTurnToPostAd()
-      ]);
+      await Conversation.testPostDelay();
+      if (signal?.aborted) return;
+      await core.adCoordinator.requestTurnToPostAd();
+      if (signal?.aborted) return;
 
       const delayTime = Date.now();
 
@@ -1685,6 +1686,10 @@ export default function (this: any): Interfaces.State {
       await conv.addMessage(message);
   });
   connection.onMessage('FLN', async (data, time) => {
+    const conv = state.privateMap[data.character.toLowerCase()];
+    // Clear typing status first, as they can't still be typing if they're gone
+    if (conv !== undefined) conv.typingStatus = 'clear';
+
     if (!core.state.settings.horizonShowSigninNotifications) return;
     const message = new EventMessage(
       l('events.logout', { character: `[user]${data.character}[/user]` }),
@@ -1692,9 +1697,7 @@ export default function (this: any): Interfaces.State {
     );
     if (isOfInterest(core.characters.get(data.character)))
       await addEventMessage(message);
-    const conv = state.privateMap[data.character.toLowerCase()];
     if (conv === undefined) return;
-    conv.typingStatus = 'clear';
     if (
       !core.state.settings.eventMessages ||
       conv !== state.selectedConversation

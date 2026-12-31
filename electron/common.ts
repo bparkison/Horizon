@@ -29,6 +29,8 @@ function getDefaultLanguage(): string {
 
 export class GeneralSettings implements GeneralSettingsInterface {
   account = '';
+  // ^ undefined on older settings files, we guess from account then
+  saveLogin: boolean | undefined = undefined;
   closeToTray = true;
   profileViewer = true;
   profileViewerGalleryType: ProfileViewerGalleryType = 'thumbnail';
@@ -54,6 +56,7 @@ export class GeneralSettings implements GeneralSettingsInterface {
   hwAcceleration = true;
   reducedMotion = false;
   horizonHighContrast = false;
+  horizonHighContrastMatcher = false;
   horizonColorblindMode: ColorblindMode = 'none';
   risingCacheExpiryDays = 30;
   horizonCacheMemoryCount = 350;
